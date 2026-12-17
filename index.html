@@ -587,6 +587,7 @@
                 stampRose: false, stampCrown: false, stampQuill: false, stampHeart: false,
                 trayExpand: false, goldSpoon: false, expressFeather: false
             },
+            currentOrder: { wax: 'red', stamp: 'plain' },
             letterPos: { x: 80, y: 160 },
             envPos: { x: 175, y: 160 },
             flapProgress: 0,
@@ -594,79 +595,30 @@
             isStamped: false,
             stampProgress: 0,
             isPressing: false,
-            lastRating: '',
-            ratingTimer: 0,
             animTimer: 0,
             deliverAnimProgress: 0,
-            currentOrder: { wax: 'red', stamp: 'plain' },
+            lastRating: '',
+            ratingTimer: 0,
             particles: [],
             floatingTexts: []
         };
 
-        let audioCtx = null;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const VIRTUAL_WIDTH = 320;
+        const VIRTUAL_HEIGHT = 240;
 
-        function ensureAudioContext() {
-            try {
-                if (!audioCtx) {
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContextClass) {
-                        audioCtx = new AudioContextClass();
-                    }
-                }
-                if (audioCtx && audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-            } catch (err) {}
+        function setupCanvasResolution() {
+            canvas.width = VIRTUAL_WIDTH;
+            canvas.height = VIRTUAL_HEIGHT;
+            ctx.imageSmoothingEnabled = false;
         }
 
-        function playRetroTone(freq, duration, type = 'square', gainValue = 0.04, delay = 0) {
-            try {
-                ensureAudioContext();
-                if (!audioCtx) return;
-
-                const startTime = audioCtx.currentTime + delay;
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, startTime);
-
-                gain.gain.setValueAtTime(0.0001, startTime);
-                gain.gain.exponentialRampToValueAtTime(gainValue, startTime + 0.01);
-                gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-
-                osc.start(startTime);
-                osc.stop(startTime + duration + 0.02);
-            } catch (err) {}
+        function easeOutQuad(t) {
+            return 1 - (1 - t) * (1 - t);
         }
 
-        function playSound(kind) {
-            if (kind === 'paper') {
-                playRetroTone(420, 0.05, 'triangle', 0.035, 0);
-            } else if (kind === 'wax') {
-                playRetroTone(260, 0.08, 'sine', 0.04, 0);
-            } else if (kind === 'stamp') {
-                playRetroTone(150, 0.09, 'square', 0.045, 0);
-                playRetroTone(110, 0.08, 'triangle', 0.04, 0.03);
-            } else if (kind === 'deliver') {
-                playRetroTone(523, 0.08, 'square', 0.04, 0);
-                playRetroTone(659, 0.08, 'square', 0.04, 0.08);
-                playRetroTone(784, 0.14, 'square', 0.045, 0.16);
-            } else if (kind === 'buy') {
-                playRetroTone(587, 0.07, 'square', 0.04, 0);
-                playRetroTone(880, 0.11, 'square', 0.045, 0.07);
-            } else if (kind === 'award') {
-                playRetroTone(523, 0.09, 'square', 0.045, 0);
-                playRetroTone(659, 0.09, 'square', 0.045, 0.09);
-                playRetroTone(784, 0.09, 'square', 0.045, 0.18);
-                playRetroTone(1046, 0.18, 'square', 0.05, 0.27);
-            }
-        }
-
-        const SAVE_STORAGE_KEY = 'retro_seal_delivery_save_v1';
+        const STORAGE_KEY = 'retro_wax_delivery_save_v1';
 
         function saveGameData() {
             try {
@@ -688,58 +640,82 @@
                     ownedStamps: game.ownedStamps,
                     upgrades: game.upgrades
                 };
-                localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
-            } catch (err) {}
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.warn('セーブに失敗しました:', err);
+            }
         }
 
         function loadGameData() {
             try {
-                const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+                const raw = localStorage.getItem(STORAGE_KEY);
                 if (!raw) return;
                 const data = JSON.parse(raw);
                 if (!data || typeof data !== 'object') return;
 
-                if (typeof data.reward === 'number' && Number.isFinite(data.reward)) game.reward = Math.max(0, Math.floor(data.reward));
-                if (typeof data.totalEarned === 'number' && Number.isFinite(data.totalEarned)) game.totalEarned = Math.max(0, Math.floor(data.totalEarned));
-                if (typeof data.deliveredLetters === 'number' && Number.isFinite(data.deliveredLetters)) game.deliveredLetters = Math.max(0, Math.floor(data.deliveredLetters));
-                if (typeof data.matchedOrderCount === 'number' && Number.isFinite(data.matchedOrderCount)) game.matchedOrderCount = Math.max(0, Math.floor(data.matchedOrderCount));
-                if (typeof data.consecutiveOrderStreak === 'number' && Number.isFinite(data.consecutiveOrderStreak)) game.consecutiveOrderStreak = Math.max(0, Math.floor(data.consecutiveOrderStreak));
-                if (typeof data.consecutiveDeliveredStreak === 'number' && Number.isFinite(data.consecutiveDeliveredStreak)) game.consecutiveDeliveredStreak = Math.max(0, Math.floor(data.consecutiveDeliveredStreak));
-                if (typeof data.setCount === 'number' && Number.isFinite(data.setCount)) game.setCount = Math.max(1, Math.floor(data.setCount));
-                if (typeof data.boxMax === 'number' && Number.isFinite(data.boxMax)) game.boxMax = Math.max(3, Math.floor(data.boxMax));
+                if (typeof data.reward === 'number') game.reward = data.reward;
+                if (typeof data.totalEarned === 'number') game.totalEarned = data.totalEarned;
+                if (typeof data.deliveredLetters === 'number') game.deliveredLetters = data.deliveredLetters;
+                if (typeof data.matchedOrderCount === 'number') game.matchedOrderCount = data.matchedOrderCount;
+                if (typeof data.consecutiveOrderStreak === 'number') game.consecutiveOrderStreak = data.consecutiveOrderStreak;
+                if (typeof data.consecutiveDeliveredStreak === 'number') game.consecutiveDeliveredStreak = data.consecutiveDeliveredStreak;
+                if (typeof data.setCount === 'number') game.setCount = Math.max(1, data.setCount);
+                if (typeof data.boxMax === 'number') game.boxMax = Math.max(3, data.boxMax);
                 if (typeof data.firstShopPromptDone === 'boolean') game.firstShopPromptDone = data.firstShopPromptDone;
                 if (typeof data.certificateDismissed === 'boolean') game.certificateDismissed = data.certificateDismissed;
 
-                if (data.unlockedAwards && typeof data.unlockedAwards === 'object') {
-                    Object.keys(game.unlockedAwards).forEach(k => {
-                        if (typeof data.unlockedAwards[k] === 'boolean') game.unlockedAwards[k] = data.unlockedAwards[k];
-                    });
-                }
-                if (data.ownedWaxes && typeof data.ownedWaxes === 'object') {
-                    Object.keys(game.ownedWaxes).forEach(k => {
-                        if (typeof data.ownedWaxes[k] === 'boolean') game.ownedWaxes[k] = data.ownedWaxes[k];
-                    });
-                    game.ownedWaxes.red = true;
-                }
-                if (data.ownedStamps && typeof data.ownedStamps === 'object') {
-                    Object.keys(game.ownedStamps).forEach(k => {
-                        if (typeof data.ownedStamps[k] === 'boolean') game.ownedStamps[k] = data.ownedStamps[k];
-                    });
-                    game.ownedStamps.plain = true;
-                }
                 if (data.upgrades && typeof data.upgrades === 'object') {
                     Object.keys(game.upgrades).forEach(k => {
                         if (typeof data.upgrades[k] === 'boolean') game.upgrades[k] = data.upgrades[k];
                     });
                 }
                 if (game.upgrades.trayExpand) game.boxMax = 5;
-                if (typeof data.selectedWax === 'string' && game.ownedWaxes[data.selectedWax]) game.selectedWax = data.selectedWax;
-                if (typeof data.selectedStamp === 'string' && game.ownedStamps[data.selectedStamp]) game.selectedStamp = data.selectedStamp;
-            } catch (err) {}
+
+                if (data.ownedWaxes && typeof data.ownedWaxes === 'object') {
+                    Object.keys(game.ownedWaxes).forEach(k => {
+                        if (typeof data.ownedWaxes[k] === 'boolean') game.ownedWaxes[k] = data.ownedWaxes[k];
+                    });
+                }
+                game.ownedWaxes.red = true;
+                if (game.upgrades.waxBlue) game.ownedWaxes.blue = true;
+                if (game.upgrades.waxGreen) game.ownedWaxes.green = true;
+                if (game.upgrades.waxPurple) game.ownedWaxes.purple = true;
+                if (game.upgrades.waxGold) game.ownedWaxes.gold = true;
+
+                if (data.ownedStamps && typeof data.ownedStamps === 'object') {
+                    Object.keys(game.ownedStamps).forEach(k => {
+                        if (typeof data.ownedStamps[k] === 'boolean') game.ownedStamps[k] = data.ownedStamps[k];
+                    });
+                }
+                game.ownedStamps.plain = true;
+                if (game.upgrades.stampRose) game.ownedStamps.rose = true;
+                if (game.upgrades.stampCrown) game.ownedStamps.crown = true;
+                if (game.upgrades.stampQuill) game.ownedStamps.quill = true;
+                if (game.upgrades.stampHeart) game.ownedStamps.heart = true;
+
+                if (typeof data.selectedWax === 'string' && game.ownedWaxes[data.selectedWax]) {
+                    game.selectedWax = data.selectedWax;
+                }
+                if (typeof data.selectedStamp === 'string' && game.ownedStamps[data.selectedStamp]) {
+                    game.selectedStamp = data.selectedStamp;
+                }
+
+                if (data.unlockedAwards && typeof data.unlockedAwards === 'object') {
+                    Object.keys(game.unlockedAwards).forEach(k => {
+                        if (typeof data.unlockedAwards[k] === 'boolean') game.unlockedAwards[k] = data.unlockedAwards[k];
+                    });
+                }
+            } catch (err) {
+                console.warn('ロードに失敗しました:', err);
+            }
         }
 
         function resetGameData() {
-            try { localStorage.removeItem(SAVE_STORAGE_KEY); } catch (err) {}
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {
+                console.warn('初期化に失敗しました:', err);
+            }
             game.state = STATES.INSERT_LETTER;
             game.reward = 0;
             game.totalEarned = 0;
@@ -756,183 +732,292 @@
             game.selectedWax = 'red';
             game.selectedStamp = 'plain';
             game.firstShopPromptDone = false;
-            Object.keys(game.unlockedAwards).forEach(k => { game.unlockedAwards[k] = false; });
             game.certificateDismissed = false;
+            Object.keys(game.unlockedAwards).forEach(k => { game.unlockedAwards[k] = false; });
             game.ownedWaxes = { red: true, blue: false, green: false, purple: false, gold: false };
             game.ownedStamps = { plain: true, rose: false, crown: false, quill: false, heart: false };
             Object.keys(game.upgrades).forEach(k => { game.upgrades[k] = false; });
             game.letterPos = { x: 80, y: 160 };
-            game.envPos = { x: 175, y: 160 };
             game.flapProgress = 0;
             game.waxSize = 0;
             game.isStamped = false;
             game.stampProgress = 0;
             game.isPressing = false;
-            game.lastRating = '';
-            game.ratingTimer = 0;
             game.animTimer = 0;
             game.deliverAnimProgress = 0;
             game.particles = [];
             game.floatingTexts = [];
-            generateOrderFromOwned();
+
             if (resetConfirmModal) resetConfirmModal.classList.add('hidden');
             if (certificateModal) certificateModal.classList.add('hidden');
+            if (awardToast) awardToast.classList.add('hidden');
+
+            generateOrderFromOwned();
             updateUI();
         }
 
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const VIRTUAL_WIDTH = 320;
-        const VIRTUAL_HEIGHT = 240;
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        function playSound(type) {
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'paper') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'wax') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                    osc.start(now);
+                    osc.stop(now + 0.13);
+                } else if (type === 'stamp') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(170, now);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.11);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'buy') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.07);
+                    osc.frequency.setValueAtTime(783.99, now + 0.14);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'deliver') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.08);
+                    osc.frequency.setValueAtTime(659.25, now + 0.16);
+                    osc.frequency.setValueAtTime(880, now + 0.24);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                } else if (type === 'award') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(587.33, now);
+                    osc.frequency.setValueAtTime(783.99, now + 0.09);
+                    osc.frequency.setValueAtTime(987.77, now + 0.18);
+                    osc.frequency.setValueAtTime(1174.66, now + 0.27);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.start(now);
+                    osc.stop(now + 0.42);
+                }
+            } catch (err) {
+                // 音声再生エラーは無視してゲーム進行を優先
+            }
+        }
 
         const rewardDisplay = document.getElementById('rewardDisplay');
         const boxDisplay = document.getElementById('boxDisplay');
         const setDisplay = document.getElementById('setDisplay');
         const guideBanner = document.getElementById('guideBanner');
+        const waxSelectBar = document.getElementById('waxSelectBar');
+        const stampSelectBar = document.getElementById('stampSelectBar');
         const orderNoteComboText = document.getElementById('orderNoteComboText');
         const orderNoteBonusText = document.getElementById('orderNoteBonusText');
-        const shopModal = document.getElementById('shopModal');
         const shopToggleBtn = document.getElementById('shopToggleBtn');
         const closeShopBtn = document.getElementById('closeShopBtn');
-        const awardsModal = document.getElementById('awardsModal');
+        const shopModal = document.getElementById('shopModal');
+
         const awardsToggleBtn = document.getElementById('awardsToggleBtn');
         const closeAwardsBtn = document.getElementById('closeAwardsBtn');
+        const awardsModal = document.getElementById('awardsModal');
         const awardsList = document.getElementById('awardsList');
         const awardCountBadge = document.getElementById('awardCountBadge');
         const awardBtnCount = document.getElementById('awardBtnCount');
         const awardToast = document.getElementById('awardToast');
+
         const certificateModal = document.getElementById('certificateModal');
         const continueEndlessBtn = document.getElementById('continueEndlessBtn');
         const certDeliveredCount = document.getElementById('certDeliveredCount');
         const certOrderCount = document.getElementById('certOrderCount');
         const certTotalEarned = document.getElementById('certTotalEarned');
+
         const openResetModalBtn = document.getElementById('openResetModalBtn');
         const resetConfirmModal = document.getElementById('resetConfirmModal');
         const cancelResetBtn = document.getElementById('cancelResetBtn');
         const confirmResetBtn = document.getElementById('confirmResetBtn');
-        const waxSelectBar = document.getElementById('waxSelectBar');
-        const stampSelectBar = document.getElementById('stampSelectBar');
 
-        let awardToastTimer = null;
+        let toastTimerId = null;
 
         function showAwardToast(title) {
             if (!awardToast) return;
             awardToast.textContent = `🏆 表彰獲得：${title}`;
             awardToast.classList.remove('hidden');
-            if (awardToastTimer) clearTimeout(awardToastTimer);
-            awardToastTimer = setTimeout(() => {
+            if (toastTimerId) clearTimeout(toastTimerId);
+            toastTimerId = setTimeout(() => {
                 awardToast.classList.add('hidden');
-            }, 3200);
+            }, 3400);
         }
 
         function openCertificateModal() {
-            if (!certificateModal || game.certificateDismissed) return;
+            if (!certificateModal) return;
             if (certDeliveredCount) certDeliveredCount.textContent = `${game.deliveredLetters} 通`;
             if (certOrderCount) certOrderCount.textContent = `${game.matchedOrderCount} 通`;
             if (certTotalEarned) certTotalEarned.textContent = `${game.totalEarned.toLocaleString()} G`;
             certificateModal.classList.remove('hidden');
         }
 
-        function checkAwards() {
-            const u = game.unlockedAwards;
-            const boughtCount = Object.values(game.upgrades).filter(Boolean).length;
-            const totalShopCount = Object.keys(SHOP_ITEMS).length;
-            let newlyUnlocked = false;
-
-            const unlock = (id) => {
-                if (!u[id]) {
-                    u[id] = true;
-                    newlyUnlocked = true;
-                    const def = AWARD_DEFS.find(a => a.id === id);
-                    if (def) showAwardToast(def.title);
-                }
-            };
-
-            if (game.deliveredLetters >= 1) unlock('firstDelivery');
-            if (boughtCount >= 1) unlock('firstTool');
-            if (game.timedStreakCount >= 50) unlock('skilledSeal');
-            if (game.consecutiveDeliveredStreak >= 10) unlock('perfectionist');
-            if (boughtCount >= totalShopCount) unlock('toolMania');
-            if (game.totalEarned >= 100000) unlock('wealthyCalligrapher');
-            if (game.totalEarned >= 500000) unlock('tycoonCalligrapher');
-            if (boughtCount >= totalShopCount && game.matchedOrderCount >= 500) unlock('legendaryDoll');
-
-            const otherEightUnlocked = AWARD_DEFS
-                .filter(a => a.id !== 'trueDoll')
-                .every(a => !!u[a.id]);
-            if (otherEightUnlocked) unlock('trueDoll');
-
-            if (newlyUnlocked) {
-                playSound('award');
-                saveGameData();
-            }
-
-            if (u.legendaryDoll && !game.certificateDismissed) {
-                openCertificateModal();
-            }
+        function getPurchasedCount() {
+            return Object.values(game.upgrades).filter(Boolean).length;
         }
 
-        function getAwardProgressText(id) {
-            const boughtCount = Object.values(game.upgrades).filter(Boolean).length;
-            const totalShopCount = Object.keys(SHOP_ITEMS).length;
-            if (id === 'firstDelivery') return `進捗: ${Math.min(1, game.deliveredLetters)} / 1 通`;
-            if (id === 'firstTool') return `進捗: ${Math.min(1, boughtCount)} / 1 個`;
-            if (id === 'skilledSeal') {
-                const remainSec = game.timedStreakCount > 0
-                    ? Math.max(0, Math.ceil((60000 - (performance.now() - game.timedStreakStartMs)) / 1000))
-                    : 60;
-                return `60秒以内連続: ${Math.min(50, game.timedStreakCount)} / 50 通（残り${remainSec}秒）`;
+        function getAwardProgressText(awardId) {
+            if (awardId === 'firstDelivery') {
+                return game.unlockedAwards.firstDelivery ? '達成済み (1/1)' : `進捗: ${Math.min(1, game.deliveredLetters)}/1`;
             }
-            if (id === 'perfectionist') return `連続正解配達: ${Math.min(10, game.consecutiveDeliveredStreak)} / 10 通（現在連続正解 ${game.consecutiveOrderStreak} 通）`;
-            if (id === 'toolMania') return `進捗: ${boughtCount} / ${totalShopCount} 個`;
-            if (id === 'wealthyCalligrapher') return `累計: ${Math.min(100000, game.totalEarned).toLocaleString()} / 100,000 G`;
-            if (id === 'tycoonCalligrapher') return `累計: ${Math.min(500000, game.totalEarned).toLocaleString()} / 500,000 G`;
-            if (id === 'legendaryDoll') return `道具: ${boughtCount}/${totalShopCount} ・ 注文一致: ${Math.min(500, game.matchedOrderCount)}/500 通`;
-            if (id === 'trueDoll') {
-                const doneOthers = AWARD_DEFS.filter(a => a.id !== 'trueDoll' && game.unlockedAwards[a.id]).length;
-                return `達成済み: ${doneOthers} / 8 個`;
+            if (awardId === 'firstTool') {
+                const c = getPurchasedCount();
+                return game.unlockedAwards.firstTool ? '達成済み (1/1)' : `進捗: ${Math.min(1, c)}/1`;
+            }
+            if (awardId === 'skilledSeal') {
+                return game.unlockedAwards.skilledSeal ? '達成済み (50/50)' : `進捗: ${Math.min(50, game.timedStreakCount)}/50 (60秒以内連続)`;
+            }
+            if (awardId === 'perfectionist') {
+                return game.unlockedAwards.perfectionist ? '達成済み (10/10)' : `進捗: ${Math.min(10, game.consecutiveDeliveredStreak)}/10 (連続注文一致配達)`;
+            }
+            if (awardId === 'toolMania') {
+                const c = getPurchasedCount();
+                return `進捗: ${c}/11`;
+            }
+            if (awardId === 'wealthyCalligrapher') {
+                return `進捗: ${Math.min(100000, game.totalEarned).toLocaleString()} / 100,000 G`;
+            }
+            if (awardId === 'tycoonCalligrapher') {
+                return `進捗: ${Math.min(500000, game.totalEarned).toLocaleString()} / 500,000 G`;
+            }
+            if (awardId === 'legendaryDoll') {
+                const c = getPurchasedCount();
+                const m = Math.min(500, game.matchedOrderCount);
+                return `道具: ${c}/11 ／ 注文一致封蝋: ${m}/500`;
+            }
+            if (awardId === 'trueDoll') {
+                const otherDone = AWARD_DEFS.filter(a => a.id !== 'trueDoll' && game.unlockedAwards[a.id]).length;
+                return `進捗: ${otherDone}/8`;
             }
             return '';
         }
 
+        function checkAwards() {
+            let newlyUnlocked = [];
+            const purchasedCount = getPurchasedCount();
+            const allToolsBought = purchasedCount === Object.keys(SHOP_ITEMS).length;
+
+            const conditions = {
+                firstDelivery: game.deliveredLetters >= 1,
+                firstTool: purchasedCount >= 1,
+                skilledSeal: game.timedStreakCount >= 50,
+                perfectionist: game.consecutiveDeliveredStreak >= 10,
+                toolMania: allToolsBought,
+                wealthyCalligrapher: game.totalEarned >= 100000,
+                tycoonCalligrapher: game.totalEarned >= 500000,
+                legendaryDoll: allToolsBought && game.matchedOrderCount >= 500
+            };
+
+            Object.entries(conditions).forEach(([id, met]) => {
+                if (met && !game.unlockedAwards[id]) {
+                    game.unlockedAwards[id] = true;
+                    newlyUnlocked.push(id);
+                }
+            });
+
+            const otherAllUnlocked = AWARD_DEFS
+                .filter(a => a.id !== 'trueDoll')
+                .every(a => game.unlockedAwards[a.id]);
+
+            if (otherAllUnlocked && !game.unlockedAwards.trueDoll) {
+                game.unlockedAwards.trueDoll = true;
+                newlyUnlocked.push('trueDoll');
+            }
+
+            if (newlyUnlocked.length > 0) {
+                playSound('award');
+                const lastId = newlyUnlocked[newlyUnlocked.length - 1];
+                const def = AWARD_DEFS.find(a => a.id === lastId);
+                if (def) {
+                    showAwardToast(def.title);
+                }
+                if (newlyUnlocked.includes('legendaryDoll') && !game.certificateDismissed) {
+                    openCertificateModal();
+                }
+            }
+        }
+
         function renderAwardsList() {
             if (!awardsList) return;
-            const achievedCount = AWARD_DEFS.filter(a => !!game.unlockedAwards[a.id]).length;
             const totalCount = AWARD_DEFS.length;
+            const unlockedCount = AWARD_DEFS.filter(a => game.unlockedAwards[a.id]).length;
 
-            if (awardCountBadge) awardCountBadge.textContent = `${achievedCount} / ${totalCount} 達成`;
-            if (awardBtnCount) awardBtnCount.textContent = `(${achievedCount}/${totalCount})`;
+            if (awardCountBadge) awardCountBadge.textContent = `${unlockedCount} / ${totalCount} 達成`;
+            if (awardBtnCount) awardBtnCount.textContent = `(${unlockedCount}/${totalCount})`;
 
             awardsList.innerHTML = '';
-            AWARD_DEFS.forEach(def => {
-                const unlocked = !!game.unlockedAwards[def.id];
+            AWARD_DEFS.forEach((def, idx) => {
+                const isUnlocked = !!game.unlockedAwards[def.id];
                 const card = document.createElement('div');
-                card.className = unlocked
-                    ? 'bg-[#3b2514] border border-amber-400 rounded-lg p-2.5 flex flex-col gap-1'
-                    : 'bg-[#23140b] border border-amber-900/70 rounded-lg p-2.5 flex flex-col gap-1 opacity-85';
+                card.className = isUnlocked
+                    ? 'bg-[#3a2414] border border-amber-400/90 rounded-lg p-2.5 flex flex-col gap-1'
+                    : 'bg-[#21130b] border border-amber-950/80 rounded-lg p-2.5 flex flex-col gap-1 opacity-80';
 
                 const topRow = document.createElement('div');
                 topRow.className = 'flex items-center justify-between gap-2';
 
                 const titleEl = document.createElement('div');
-                titleEl.className = unlocked ? 'font-bold text-amber-300' : 'font-bold text-stone-300';
-                titleEl.textContent = `${unlocked ? '🏆 ' : '🔒 '}${def.title}`;
+                titleEl.className = isUnlocked
+                    ? 'font-bold text-amber-200'
+                    : 'font-bold text-stone-400';
+                titleEl.textContent = `${isUnlocked ? '🏆' : '🔒'} ${idx + 1}. ${def.title}`;
 
-                const badgeEl = document.createElement('span');
-                badgeEl.className = unlocked
-                    ? 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 shrink-0'
-                    : 'text-[11px] font-bold px-2 py-0.5 rounded bg-stone-800 text-stone-400 border border-stone-700 shrink-0';
-                badgeEl.textContent = unlocked ? '達成済み' : '未達成';
+                const statusEl = document.createElement('span');
+                statusEl.className = isUnlocked
+                    ? 'text-[11px] font-bold text-amber-300 bg-amber-950/90 border border-amber-500/60 rounded px-1.5 py-0.5 shrink-0'
+                    : 'text-[11px] font-bold text-stone-400 bg-[#180d07] border border-stone-800 rounded px-1.5 py-0.5 shrink-0';
+                statusEl.textContent = isUnlocked ? '達成' : '未達成';
 
                 topRow.appendChild(titleEl);
-                topRow.appendChild(badgeEl);
+                topRow.appendChild(statusEl);
 
                 const condEl = document.createElement('div');
-                condEl.className = 'text-xs text-stone-200';
-                condEl.textContent = def.condition;
+                condEl.className = 'text-xs text-stone-300';
+                condEl.textContent = `条件：${def.condition}`;
 
                 const progEl = document.createElement('div');
-                progEl.className = 'text-[11px] text-amber-200/80';
+                progEl.className = isUnlocked
+                    ? 'text-[11px] text-amber-300/90 font-medium'
+                    : 'text-[11px] text-stone-400';
                 progEl.textContent = getAwardProgressText(def.id);
 
                 card.appendChild(topRow);
@@ -942,62 +1027,45 @@
             });
         }
 
-        function setupCanvasResolution() {
-            canvas.width = VIRTUAL_WIDTH;
-            canvas.height = VIRTUAL_HEIGHT;
-            ctx.imageSmoothingEnabled = false;
-        }
-
-        function easeOutQuad(t) {
-            return 1 - (1 - t) * (1 - t);
-        }
-
         function isFirstShopPromptBlocked() {
-            return game.reward >= 500 && !game.firstShopPromptDone && game.state === STATES.INSERT_LETTER;
+            return (
+                game.state === STATES.INSERT_LETTER &&
+                game.reward >= 500 &&
+                !game.firstShopPromptDone &&
+                getPurchasedCount() === 0
+            );
         }
 
         function updateUI() {
-            rewardDisplay.textContent = `${game.reward.toLocaleString()} G`;
+            rewardDisplay.textContent = `${game.reward} G`;
             boxDisplay.textContent = `${game.boxCount} / ${game.boxMax}`;
             setDisplay.textContent = `第${game.setCount}便`;
 
-            let guideText = '';
-            if (isFirstShopPromptBlocked()) {
-                guideText = '報酬が500G貯まりました！下の「ショップ」から新しい道具を買ってみましょう！';
-            } else {
-                switch (game.state) {
-                    case STATES.INSERT_LETTER:
-                        guideText = '手紙をクリックして封筒に入れましょう！';
-                        break;
-                    case STATES.FOLD_ANIM:
-                        guideText = '手紙を封筒に入れています…';
-                        break;
-                    case STATES.DROP_WAX:
-                        guideText = '封筒をクリックしてワックスを垂らしましょう！';
-                        break;
-                    case STATES.STAMPING:
-                        guideText = '封筒をクリックしてスタンプを押しましょう！';
-                        break;
-                    case STATES.STAMP_HOLD:
-                        guideText = '封蝋を確認中…';
-                        break;
-                    case STATES.TO_BOX_ANIM:
-                        guideText = '完成した手紙を配達BOXへ入れています…';
-                        break;
-                    case STATES.READY_DELIVER:
-                        guideText = '配達BOXがいっぱいです！右の「配達する」を押しましょう！';
-                        break;
-                    case STATES.DELIVER_ANIM:
-                        guideText = '配達中です…おつかれさまです！';
-                        break;
-                }
-            }
-            guideBanner.textContent = guideText;
+            const unlockedCount = AWARD_DEFS.filter(a => game.unlockedAwards[a.id]).length;
+            if (awardBtnCount) awardBtnCount.textContent = `(${unlockedCount}/${AWARD_DEFS.length})`;
 
-            if (orderNoteComboText && orderNoteBonusText) {
-                const waxLabel = WAX_LABELS[game.currentOrder.wax] || '赤';
-                const stampLabel = STAMP_LABELS[game.currentOrder.stamp] || '丸型';
-                orderNoteComboText.textContent = `${waxLabel}色 + ${stampLabel}`;
+            if (isFirstShopPromptBlocked()) {
+                guideBanner.textContent = '500G貯まりました！ショップで新しい道具を買ってみましょう';
+            } else if (game.state === STATES.INSERT_LETTER) {
+                guideBanner.textContent = '手紙をクリックして封筒に入れましょう！';
+            } else if (game.state === STATES.FOLD_ANIM) {
+                guideBanner.textContent = '手紙を封筒にしまっています...';
+            } else if (game.state === STATES.DROP_WAX) {
+                guideBanner.textContent = '封筒をクリックしてワックスを垂らしましょう！';
+            } else if (game.state === STATES.STAMPING) {
+                guideBanner.textContent = '封筒をクリックしてスタンプを押しましょう！';
+            } else if (game.state === STATES.STAMP_HOLD || game.state === STATES.TO_BOX_ANIM) {
+                guideBanner.textContent = '封蝋が固まり、配達BOXへ入ります...';
+            } else if (game.state === STATES.READY_DELIVER) {
+                guideBanner.textContent = '配達BOXがいっぱいです！「配達する」を押しましょう！';
+            } else if (game.state === STATES.DELIVER_ANIM) {
+                guideBanner.textContent = '手紙を配達中...';
+            }
+
+            if (orderNoteComboText && orderNoteBonusText && game.currentOrder) {
+                const waxName = WAX_LABELS[game.currentOrder.wax] || '赤';
+                const stampName = STAMP_LABELS[game.currentOrder.stamp] || '丸型';
+                orderNoteComboText.textContent = `${waxName}色 + ${stampName}`;
                 orderNoteBonusText.textContent = `一致で +${ORDER_BONUS}G`;
             }
 
