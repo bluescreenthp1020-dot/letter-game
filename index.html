@@ -140,7 +140,64 @@
 
         <!-- ドット絵ゲームキャンバス（320x240内部解像度） -->
         <div class="retro-frame rounded-xl p-1.5 sm:p-2 relative">
+            <!-- ロウソク・スプーン・スタンプ道具の上部に表示する選択バー -->
+            <div class="pointer-events-none flex flex-wrap items-center gap-1.5 z-10" style="position: absolute; left: 2.5%; top: 1.5%; width: 70%;">
+                <!-- ワックスを垂らす工程の選択UI（所持色のみ表示） -->
+                <div id="waxSelectBar" class="pointer-events-auto hidden retro-choice-box rounded px-2 py-0.5 flex-wrap items-center gap-1 text-xs">
+                    <span class="text-amber-200 font-bold mr-0.5">[ロウ色]</span>
+                    <button type="button" data-wax="red" class="wax-choice-btn retro-choice-btn rounded px-1.5 py-0.5 text-red-200 font-bold flex items-center gap-1">
+                        <span class="inline-block w-2 h-2 bg-red-500 border border-amber-100"></span>
+                        <span>赤</span>
+                    </button>
+                    <button type="button" data-wax="blue" class="wax-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-sky-200 font-bold items-center gap-1">
+                        <span class="inline-block w-2 h-2 bg-blue-500 border border-amber-100"></span>
+                        <span>青</span>
+                    </button>
+                    <button type="button" data-wax="green" class="wax-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-emerald-200 font-bold items-center gap-1">
+                        <span class="inline-block w-2 h-2 bg-emerald-500 border border-amber-100"></span>
+                        <span>緑</span>
+                    </button>
+                    <button type="button" data-wax="purple" class="wax-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-purple-200 font-bold items-center gap-1">
+                        <span class="inline-block w-2 h-2 bg-purple-500 border border-amber-100"></span>
+                        <span>紫</span>
+                    </button>
+                    <button type="button" data-wax="gold" class="wax-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-amber-200 font-bold items-center gap-1">
+                        <span class="inline-block w-2 h-2 bg-amber-400 border border-amber-100"></span>
+                        <span>金</span>
+                    </button>
+                </div>
+
+                <!-- スタンプを押す工程の選択UI（所持柄のみ表示） -->
+                <div id="stampSelectBar" class="pointer-events-auto hidden retro-choice-box rounded px-2 py-0.5 flex-wrap items-center gap-1 text-xs">
+                    <span class="text-amber-200 font-bold mr-0.5">[スタンプ柄]</span>
+                    <button type="button" data-stamp="plain" class="stamp-choice-btn retro-choice-btn rounded px-1.5 py-0.5 text-amber-100 font-bold">
+                        丸型
+                    </button>
+                    <button type="button" data-stamp="rose" class="stamp-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-rose-200 font-bold">
+                        バラ
+                    </button>
+                    <button type="button" data-stamp="crown" class="stamp-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-yellow-200 font-bold">
+                        星・王冠
+                    </button>
+                    <button type="button" data-stamp="quill" class="stamp-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-cyan-200 font-bold">
+                        羽根ペン
+                    </button>
+                    <button type="button" data-stamp="heart" class="stamp-choice-btn retro-choice-btn hidden rounded px-1.5 py-0.5 text-pink-200 font-bold">
+                        ハート
+                    </button>
+                </div>
+            </div>
+
             <canvas id="gameCanvas"></canvas>
+
+            <!-- 注文メモ上の文字だけ高精細HTML文字で表示（ガイド文と同じくらいのサイズ） -->
+            <div id="orderNoteOverlay" class="pointer-events-none select-none z-10" style="position: absolute; left: 40.5%; top: 12.5%; width: 31%; height: 22%;">
+                <div class="w-full h-full flex flex-col justify-center pl-1.5 pr-1 leading-tight text-xs sm:text-sm font-bold" style="font-family: 'Zen Maru Gothic', sans-serif;">
+                    <div class="text-[#3d2618] truncate">【今回の注文】</div>
+                    <div id="orderNoteComboText" class="text-[#2d1b10] truncate">赤色 + 丸型</div>
+                    <div id="orderNoteBonusText" class="text-[#b45309] truncate">一致で +50G</div>
+                </div>
+            </div>
 
             <!-- ショップモーダル（画面中央に表示・トグル開閉） -->
             <div id="shopModal" class="hidden absolute inset-0 bg-black/65 flex items-center justify-center p-2.5 sm:p-3 z-20 rounded-lg">
@@ -295,14 +352,6 @@
                     <div id="awardsList" class="flex flex-col gap-2 text-xs sm:text-sm overflow-y-auto pr-1">
                         <!-- JSで9つの表彰項目と進捗を描画 -->
                     </div>
-                        <button id="closeAwardsBtn" type="button" class="retro-btn rounded px-2.5 py-1 text-xs text-amber-100 font-bold">
-                            閉じる
-                        </button>
-                    </div>
-
-                    <div id="awardsList" class="flex flex-col gap-2 text-xs sm:text-sm overflow-y-auto pr-1">
-                        <!-- JSで7つの表彰項目と進捗を描画 -->
-                    </div>
 
                     <div class="border-t border-amber-900/60 pt-2 flex justify-end shrink-0">
                         <button id="openResetModalBtn" type="button" class="text-[11px] text-stone-400 hover:text-rose-300 underline px-1 py-0.5">
@@ -411,87 +460,46 @@
                 </button>
                 <button type="button" data-stamp="rose" class="stamp-choice-btn retro-choice-btn hidden rounded px-2 py-0.5 text-rose-200 font-bold">
                     バラ
+        <!-- 机の下の空きスペース：ショップ・表彰ボタン -->
+        <div class="retro-panel rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <button id="shopToggleBtn" type="button" class="retro-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-bold text-amber-200 flex items-center gap-1.5">
+                    <span>ショップ</span>
                 </button>
-                <button type="button" data-stamp="crown" class="stamp-choice-btn retro-choice-btn hidden rounded px-2 py-0.5 text-yellow-200 font-bold">
-                    星・王冠
-                </button>
-                <button type="button" data-stamp="quill" class="stamp-choice-btn retro-choice-btn hidden rounded px-2 py-0.5 text-cyan-200 font-bold">
-                    羽根ペン
-                </button>
-                <button type="button" data-stamp="heart" class="stamp-choice-btn retro-choice-btn hidden rounded px-2 py-0.5 text-pink-200 font-bold">
-                    ハート
+                <button id="awardsToggleBtn" type="button" class="retro-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-bold text-amber-200 flex items-center gap-1.5">
+                    <span>表彰</span>
+                    <span id="awardBtnCount" class="text-[11px] text-amber-100/90">(0/9)</span>
                 </button>
             </div>
         </div>
     </div>
 
     <script>
-        // ==========================================
-        // 1. ゲーム定数・状態定義
-        // ==========================================
         const STATES = {
-            INSERT_LETTER: 'INSERT_LETTER',   // 1. 手紙を封筒に入れる
-            FOLD_ANIM:     'FOLD_ANIM',       // 手紙を入れてフタを閉じる演出
-            DROP_WAX:      'DROP_WAX',        // 2. ワックスを垂らす
-            STAMPING:      'STAMPING',        // 3. スタンプを押す
-            STAMP_HOLD:    'STAMP_HOLD',      // スタンプ押印後の余韻（0.5秒 / 0.2秒）
-            TO_BOX_ANIM:   'TO_BOX_ANIM',     // 4. 完成した手紙がトレイへ移動
-            READY_DELIVER: 'READY_DELIVER',   // 配達可能（トレイ満杯）
-            DELIVER_ANIM:  'DELIVER_ANIM'     // 配達完了演出
+            INSERT_LETTER: 'INSERT_LETTER',
+            FOLD_ANIM:     'FOLD_ANIM',
+            DROP_WAX:      'DROP_WAX',
+            STAMPING:      'STAMPING',
+            STAMP_HOLD:    'STAMP_HOLD',
+            TO_BOX_ANIM:   'TO_BOX_ANIM',
+            READY_DELIVER: 'READY_DELIVER',
+            DELIVER_ANIM:  'DELIVER_ANIM'
         };
 
         const STAMP_HOLD_DURATION = 0.5;
 
-        // 表彰（実績）定義（9つ）
         const AWARD_DEFS = [
-            {
-                id: 'firstDelivery',
-                title: '初配達',
-                condition: '初めて手紙を配達する'
-            },
-            {
-                id: 'firstTool',
-                title: '初めての仕事道具',
-                condition: 'ショップで初めてアイテムを1つ購入する'
-            },
-            {
-                id: 'skilledSeal',
-                title: '熟練の手つき',
-                condition: '1分間（60秒以内）に、注文メモを間違えずに50通連続で封をする'
-            },
-            {
-                id: 'perfectionist',
-                title: '完璧主義者',
-                condition: '注文メモを1回も間違えずに、10通連続で封をして配達する（間違えたら0に戻る）'
-            },
-            {
-                id: 'toolMania',
-                title: '道具マニア',
-                condition: 'ショップの全アイテム（11個すべて）を購入する'
-            },
-            {
-                id: 'wealthyCalligrapher',
-                title: '富豪の代筆屋',
-                condition: '累計獲得金額が 100,000 G に達する'
-            },
-            {
-                id: 'tycoonCalligrapher',
-                title: '大富豪の代筆屋',
-                condition: '累計獲得金額が 500,000 G に達する'
-            },
-            {
-                id: 'legendaryDoll',
-                title: '伝説のドール（自動手記人形）',
-                condition: 'ショップの全アイテムをコンプリートし、かつ注文メモ通りに 500 通封をする'
-            },
-            {
-                id: 'trueDoll',
-                title: '真の自動手記人形',
-                condition: '他のすべての表彰（全8個）を達成する'
-            }
+            { id: 'firstDelivery', title: '初配達', condition: '初めて手紙を配達する' },
+            { id: 'firstTool', title: '初めての仕事道具', condition: 'ショップで初めてアイテムを1つ購入する' },
+            { id: 'skilledSeal', title: '熟練の手つき', condition: '1分間（60秒以内）に、注文メモを間違えずに50通連続で封をする' },
+            { id: 'perfectionist', title: '完璧主義者', condition: '注文メモを1回も間違えずに、10通連続で封をして配達する（間違えたら0に戻る）' },
+            { id: 'toolMania', title: '道具マニア', condition: 'ショップの全アイテム（11個すべて）を購入する' },
+            { id: 'wealthyCalligrapher', title: '富豪の代筆屋', condition: '累計獲得金額が 100,000 G に達する' },
+            { id: 'tycoonCalligrapher', title: '大富豪の代筆屋', condition: '累計獲得金額が 500,000 G に達する' },
+            { id: 'legendaryDoll', title: '伝説のドール（自動手記人形）', condition: 'ショップの全アイテムをコンプリートし、かつ注文メモ通りに 500 通封をする' },
+            { id: 'trueDoll', title: '真の自動手記人形', condition: '他のすべての表彰（全8個）を達成する' }
         ];
 
-        // ショップ商品定義（個別購入）
         const SHOP_ITEMS = {
             waxBlue:        { cost: 500,  btnId: 'buyWaxBlueBtn' },
             waxGreen:       { cost: 700,  btnId: 'buyWaxGreenBtn' },
@@ -506,38 +514,12 @@
             expressFeather: { cost: 2500, btnId: 'buyExpressFeatherBtn' }
         };
 
-        // スタンプ柄ごとの報酬ボーナス
-        const STAMP_BONUSES = {
-            plain: 0,
-            rose:  40,
-            crown: 70,
-            quill: 100,
-            heart: 150
-        };
-
-        // 依頼メモのラベル定義
-        const WAX_LABELS = {
-            red:    '赤',
-            blue:   '青',
-            green:  '緑',
-            purple: '紫',
-            gold:   '金'
-        };
-
-        const STAMP_LABELS = {
-            plain: '丸型',
-            rose:  'バラ',
-            crown: '王冠',
-            quill: '羽根ペン',
-            heart: 'ハート'
-        };
-
+        const STAMP_BONUSES = { plain: 0, rose: 40, crown: 70, quill: 100, heart: 150 };
+        const WAX_LABELS = { red: '赤', blue: '青', green: '緑', purple: '紫', gold: '金' };
+        const STAMP_LABELS = { plain: '丸型', rose: 'バラ', crown: '王冠', quill: '羽根ペン', heart: 'ハート' };
         const ORDER_BONUS = 50;
-
-        // 右上の「配達する」ボタンのキャンバス内座標（320x240基準・POSTトレイのすぐ下）
         const DELIVER_BTN_RECT = { x: 245, y: 112, w: 66, h: 24 };
 
-        // ドット絵用カラーパレット
         const PALETTE = {
             outline:       '#1e120a',
             deskBase:      '#59361e',
@@ -568,9 +550,6 @@
             }
         };
 
-        // ==========================================
-        // 2. ゲーム状態変数
-        // ==========================================
         const game = {
             state: STATES.INSERT_LETTER,
             reward: 0,
@@ -601,32 +580,12 @@
                 trueDoll: false
             },
             certificateDismissed: false,
-            ownedWaxes: {
-                red:    true,
-                blue:   false,
-                green:  false,
-                purple: false,
-                gold:   false
-            },
-            ownedStamps: {
-                plain: true,
-                rose:  false,
-                crown: false,
-                quill: false,
-                heart: false
-            },
+            ownedWaxes: { red: true, blue: false, green: false, purple: false, gold: false },
+            ownedStamps: { plain: true, rose: false, crown: false, quill: false, heart: false },
             upgrades: {
-                waxBlue:        false,
-                waxGreen:       false,
-                waxPurple:      false,
-                waxGold:        false,
-                stampRose:      false,
-                stampCrown:     false,
-                stampQuill:     false,
-                stampHeart:     false,
-                trayExpand:     false,
-                goldSpoon:      false,
-                expressFeather: false
+                waxBlue: false, waxGreen: false, waxPurple: false, waxGold: false,
+                stampRose: false, stampCrown: false, stampQuill: false, stampHeart: false,
+                trayExpand: false, goldSpoon: false, expressFeather: false
             },
             letterPos: { x: 80, y: 160 },
             envPos: { x: 175, y: 160 },
@@ -644,9 +603,6 @@
             floatingTexts: []
         };
 
-        // ==========================================
-        // 3. WebAudio による簡易レトロ効果音（外部音源なし）
-        // ==========================================
         let audioCtx = null;
 
         function ensureAudioContext() {
@@ -660,9 +616,7 @@
                 if (audioCtx && audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
-            } catch (err) {
-                // 音声非対応環境でもゲーム進行を妨げない
-            }
+            } catch (err) {}
         }
 
         function playRetroTone(freq, duration, type = 'square', gainValue = 0.04, delay = 0) {
@@ -686,165 +640,107 @@
 
                 osc.start(startTime);
                 osc.stop(startTime + duration + 0.02);
-            } catch (err) {
-                // サイレントフォールバック
-            }
+            } catch (err) {}
         }
 
         function playSound(kind) {
-            if (kind === 'insert') {
-                playRetroTone(330, 0.07, 'triangle', 0.05, 0);
-                playRetroTone(440, 0.09, 'triangle', 0.05, 0.06);
+            if (kind === 'paper') {
+                playRetroTone(420, 0.05, 'triangle', 0.035, 0);
             } else if (kind === 'wax') {
-                playRetroTone(240, 0.11, 'sine', 0.06, 0);
-                playRetroTone(180, 0.12, 'sine', 0.05, 0.05);
+                playRetroTone(260, 0.08, 'sine', 0.04, 0);
             } else if (kind === 'stamp') {
                 playRetroTone(150, 0.09, 'square', 0.045, 0);
-                playRetroTone(587, 0.11, 'triangle', 0.05, 0.05);
-            } else if (kind === 'buy') {
-                playRetroTone(523, 0.08, 'square', 0.04, 0);
-                playRetroTone(659, 0.08, 'square', 0.04, 0.07);
-                playRetroTone(784, 0.14, 'square', 0.04, 0.14);
+                playRetroTone(110, 0.08, 'triangle', 0.04, 0.03);
             } else if (kind === 'deliver') {
-                playRetroTone(392, 0.08, 'square', 0.04, 0);
-                playRetroTone(523, 0.08, 'square', 0.04, 0.08);
-                playRetroTone(659, 0.08, 'square', 0.04, 0.16);
-                playRetroTone(784, 0.18, 'square', 0.045, 0.24);
+                playRetroTone(523, 0.08, 'square', 0.04, 0);
+                playRetroTone(659, 0.08, 'square', 0.04, 0.08);
+                playRetroTone(784, 0.14, 'square', 0.045, 0.16);
+            } else if (kind === 'buy') {
+                playRetroTone(587, 0.07, 'square', 0.04, 0);
+                playRetroTone(880, 0.11, 'square', 0.045, 0.07);
+            } else if (kind === 'award') {
+                playRetroTone(523, 0.09, 'square', 0.045, 0);
+                playRetroTone(659, 0.09, 'square', 0.045, 0.09);
+                playRetroTone(784, 0.09, 'square', 0.045, 0.18);
+                playRetroTone(1046, 0.18, 'square', 0.05, 0.27);
             }
         }
 
-        // ==========================================
-        // 4. キャンバス・UI要素の初期化
-        // ==========================================
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-
-        // 内部仮想解像度（320x240）
-        const VIRTUAL_WIDTH = 320;
-        const VIRTUAL_HEIGHT = 240;
-        canvas.width = VIRTUAL_WIDTH;
-        canvas.height = VIRTUAL_HEIGHT;
-
-        const rewardDisplay = document.getElementById('rewardDisplay');
-        const boxDisplay = document.getElementById('boxDisplay');
-        const setDisplay = document.getElementById('setDisplay');
-        const guideBanner = document.getElementById('guideBanner');
-        const shopModal = document.getElementById('shopModal');
-        const shopToggleBtn = document.getElementById('shopToggleBtn');
-        const closeShopBtn = document.getElementById('closeShopBtn');
-        const awardsModal = document.getElementById('awardsModal');
-        const awardsToggleBtn = document.getElementById('awardsToggleBtn');
-        const closeAwardsBtn = document.getElementById('closeAwardsBtn');
-        const awardsList = document.getElementById('awardsList');
-        const awardCountBadge = document.getElementById('awardCountBadge');
-        const awardBtnCount = document.getElementById('awardBtnCount');
-        const awardToast = document.getElementById('awardToast');
-        const certificateModal = document.getElementById('certificateModal');
-        const certDeliveredCount = document.getElementById('certDeliveredCount');
-        const certOrderCount = document.getElementById('certOrderCount');
-        const certTotalEarned = document.getElementById('certTotalEarned');
-        const continueEndlessBtn = document.getElementById('continueEndlessBtn');
-        const openResetModalBtn = document.getElementById('openResetModalBtn');
-        const resetConfirmModal = document.getElementById('resetConfirmModal');
-        const cancelResetBtn = document.getElementById('cancelResetBtn');
-        const confirmResetBtn = document.getElementById('confirmResetBtn');
-        const waxSelectBar = document.getElementById('waxSelectBar');
-        const stampSelectBar = document.getElementById('stampSelectBar');
-
-        const SAVE_KEY = 'retro_wax_seal_delivery_save_v1';
+        const SAVE_STORAGE_KEY = 'retro_seal_delivery_save_v1';
 
         function saveGameData() {
             try {
                 const payload = {
                     reward: game.reward,
                     totalEarned: game.totalEarned,
-                    setCount: game.setCount,
                     deliveredLetters: game.deliveredLetters,
                     matchedOrderCount: game.matchedOrderCount,
                     consecutiveOrderStreak: game.consecutiveOrderStreak,
                     consecutiveDeliveredStreak: game.consecutiveDeliveredStreak,
-                    timedStreakCount: game.timedStreakCount,
-                    timedStreakStartMs: game.timedStreakStartMs,
+                    setCount: game.setCount,
                     boxMax: game.boxMax,
                     selectedWax: game.selectedWax,
                     selectedStamp: game.selectedStamp,
                     firstShopPromptDone: game.firstShopPromptDone,
+                    unlockedAwards: game.unlockedAwards,
                     certificateDismissed: game.certificateDismissed,
-                    ownedWaxes: { ...game.ownedWaxes },
-                    ownedStamps: { ...game.ownedStamps },
-                    upgrades: { ...game.upgrades },
-                    unlockedAwards: { ...game.unlockedAwards }
+                    ownedWaxes: game.ownedWaxes,
+                    ownedStamps: game.ownedStamps,
+                    upgrades: game.upgrades
                 };
-                localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-            } catch (err) {
-                // localStorageが使用できない環境でもゲーム進行を妨げない
-            }
+                localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {}
         }
 
         function loadGameData() {
             try {
-                const raw = localStorage.getItem(SAVE_KEY);
-                if (!raw) return false;
+                const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+                if (!raw) return;
                 const data = JSON.parse(raw);
-                if (!data || typeof data !== 'object') return false;
+                if (!data || typeof data !== 'object') return;
 
-                if (typeof data.reward === 'number') game.reward = data.reward;
-                if (typeof data.totalEarned === 'number') game.totalEarned = data.totalEarned;
-                if (typeof data.setCount === 'number') game.setCount = Math.max(1, data.setCount);
-                if (typeof data.deliveredLetters === 'number') game.deliveredLetters = data.deliveredLetters;
-                if (typeof data.matchedOrderCount === 'number') game.matchedOrderCount = data.matchedOrderCount;
-                if (typeof data.consecutiveOrderStreak === 'number') game.consecutiveOrderStreak = data.consecutiveOrderStreak;
-                if (typeof data.consecutiveDeliveredStreak === 'number') game.consecutiveDeliveredStreak = data.consecutiveDeliveredStreak;
-                if (typeof data.timedStreakCount === 'number') game.timedStreakCount = data.timedStreakCount;
-                if (typeof data.timedStreakStartMs === 'number') game.timedStreakStartMs = data.timedStreakStartMs;
-                if (typeof data.boxMax === 'number') game.boxMax = data.boxMax;
+                if (typeof data.reward === 'number' && Number.isFinite(data.reward)) game.reward = Math.max(0, Math.floor(data.reward));
+                if (typeof data.totalEarned === 'number' && Number.isFinite(data.totalEarned)) game.totalEarned = Math.max(0, Math.floor(data.totalEarned));
+                if (typeof data.deliveredLetters === 'number' && Number.isFinite(data.deliveredLetters)) game.deliveredLetters = Math.max(0, Math.floor(data.deliveredLetters));
+                if (typeof data.matchedOrderCount === 'number' && Number.isFinite(data.matchedOrderCount)) game.matchedOrderCount = Math.max(0, Math.floor(data.matchedOrderCount));
+                if (typeof data.consecutiveOrderStreak === 'number' && Number.isFinite(data.consecutiveOrderStreak)) game.consecutiveOrderStreak = Math.max(0, Math.floor(data.consecutiveOrderStreak));
+                if (typeof data.consecutiveDeliveredStreak === 'number' && Number.isFinite(data.consecutiveDeliveredStreak)) game.consecutiveDeliveredStreak = Math.max(0, Math.floor(data.consecutiveDeliveredStreak));
+                if (typeof data.setCount === 'number' && Number.isFinite(data.setCount)) game.setCount = Math.max(1, Math.floor(data.setCount));
+                if (typeof data.boxMax === 'number' && Number.isFinite(data.boxMax)) game.boxMax = Math.max(3, Math.floor(data.boxMax));
                 if (typeof data.firstShopPromptDone === 'boolean') game.firstShopPromptDone = data.firstShopPromptDone;
                 if (typeof data.certificateDismissed === 'boolean') game.certificateDismissed = data.certificateDismissed;
 
+                if (data.unlockedAwards && typeof data.unlockedAwards === 'object') {
+                    Object.keys(game.unlockedAwards).forEach(k => {
+                        if (typeof data.unlockedAwards[k] === 'boolean') game.unlockedAwards[k] = data.unlockedAwards[k];
+                    });
+                }
                 if (data.ownedWaxes && typeof data.ownedWaxes === 'object') {
                     Object.keys(game.ownedWaxes).forEach(k => {
                         if (typeof data.ownedWaxes[k] === 'boolean') game.ownedWaxes[k] = data.ownedWaxes[k];
                     });
+                    game.ownedWaxes.red = true;
                 }
                 if (data.ownedStamps && typeof data.ownedStamps === 'object') {
                     Object.keys(game.ownedStamps).forEach(k => {
                         if (typeof data.ownedStamps[k] === 'boolean') game.ownedStamps[k] = data.ownedStamps[k];
                     });
+                    game.ownedStamps.plain = true;
                 }
                 if (data.upgrades && typeof data.upgrades === 'object') {
                     Object.keys(game.upgrades).forEach(k => {
                         if (typeof data.upgrades[k] === 'boolean') game.upgrades[k] = data.upgrades[k];
                     });
                 }
-                if (data.unlockedAwards && typeof data.unlockedAwards === 'object') {
-                    Object.keys(game.unlockedAwards).forEach(k => {
-                        if (typeof data.unlockedAwards[k] === 'boolean') game.unlockedAwards[k] = data.unlockedAwards[k];
-                    });
-                }
-
-                if (data.selectedWax && game.ownedWaxes[data.selectedWax]) {
-                    game.selectedWax = data.selectedWax;
-                }
-                if (data.selectedStamp && game.ownedStamps[data.selectedStamp]) {
-                    game.selectedStamp = data.selectedStamp;
-                }
-
-                // 購入済みトレイ拡張が反映されるように補正
-                if (game.upgrades.trayExpand) {
-                    game.boxMax = 5;
-                }
-                return true;
-            } catch (err) {
-                return false;
-            }
+                if (game.upgrades.trayExpand) game.boxMax = 5;
+                if (typeof data.selectedWax === 'string' && game.ownedWaxes[data.selectedWax]) game.selectedWax = data.selectedWax;
+                if (typeof data.selectedStamp === 'string' && game.ownedStamps[data.selectedStamp]) game.selectedStamp = data.selectedStamp;
+            } catch (err) {}
         }
 
         function resetGameData() {
-            try {
-                localStorage.removeItem(SAVE_KEY);
-            } catch (err) {
-                // 無視
-            }
+            try { localStorage.removeItem(SAVE_STORAGE_KEY); } catch (err) {}
+            game.state = STATES.INSERT_LETTER;
             game.reward = 0;
             game.totalEarned = 0;
             game.deliveredLetters = 0;
@@ -860,205 +756,77 @@
             game.selectedWax = 'red';
             game.selectedStamp = 'plain';
             game.firstShopPromptDone = false;
-            game.certificateDismissed = false;
-
-            Object.keys(game.ownedWaxes).forEach(k => { game.ownedWaxes[k] = (k === 'red'); });
-            Object.keys(game.ownedStamps).forEach(k => { game.ownedStamps[k] = (k === 'plain'); });
-            Object.keys(game.upgrades).forEach(k => { game.upgrades[k] = false; });
             Object.keys(game.unlockedAwards).forEach(k => { game.unlockedAwards[k] = false; });
-
-            if (resetConfirmModal) resetConfirmModal.classList.add('hidden');
-            if (awardsModal) awardsModal.classList.add('hidden');
-            if (certificateModal) certificateModal.classList.add('hidden');
-            resetForNextLetter();
-            updateUI();
-        }
-
-        shopToggleBtn.addEventListener('click', () => toggleShop());
-        closeShopBtn.addEventListener('click', () => toggleShop(false));
-        shopModal.addEventListener('click', (e) => {
-            if (e.target === shopModal) toggleShop(false);
-        });
-
-        if (awardsToggleBtn) {
-            awardsToggleBtn.addEventListener('click', () => toggleAwards());
-        }
-        if (closeAwardsBtn) {
-            closeAwardsBtn.addEventListener('click', () => toggleAwards(false));
-        }
-        if (awardsModal) {
-            awardsModal.addEventListener('click', (e) => {
-                if (e.target === awardsModal) toggleAwards(false);
-            });
-        }
-        if (continueEndlessBtn) {
-            continueEndlessBtn.addEventListener('click', () => {
-                game.certificateDismissed = true;
-                if (certificateModal) certificateModal.classList.add('hidden');
-                updateUI();
-            });
-        }
-
-        document.getElementById('buyWaxBlueBtn').addEventListener('click', () => buyUpgrade('waxBlue'));
-        document.getElementById('buyWaxGreenBtn').addEventListener('click', () => buyUpgrade('waxGreen'));
-        document.getElementById('buyWaxPurpleBtn').addEventListener('click', () => buyUpgrade('waxPurple'));
-        document.getElementById('buyWaxGoldBtn').addEventListener('click', () => buyUpgrade('waxGold'));
-        document.getElementById('buyStampRoseBtn').addEventListener('click', () => buyUpgrade('stampRose'));
-        document.getElementById('buyStampCrownBtn').addEventListener('click', () => buyUpgrade('stampCrown'));
-        document.getElementById('buyStampQuillBtn').addEventListener('click', () => buyUpgrade('stampQuill'));
-        document.getElementById('buyStampHeartBtn').addEventListener('click', () => buyUpgrade('stampHeart'));
-        document.getElementById('buyTrayBtn').addEventListener('click', () => buyUpgrade('trayExpand'));
-        document.getElementById('buyGoldSpoonBtn').addEventListener('click', () => buyUpgrade('goldSpoon'));
-        document.getElementById('buyExpressFeatherBtn').addEventListener('click', () => buyUpgrade('expressFeather'));
-
-        document.querySelectorAll('.wax-choice-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const color = btn.dataset.wax;
-                if (!game.ownedWaxes[color]) return;
-                game.selectedWax = color;
-                playRetroTone(480, 0.05, 'triangle', 0.03, 0);
-                updateUI();
-            });
-        });
-
-        document.querySelectorAll('.stamp-choice-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const stamp = btn.dataset.stamp;
-                if (!game.ownedStamps[stamp]) return;
-                game.selectedStamp = stamp;
-                playRetroTone(520, 0.05, 'triangle', 0.03, 0);
-                updateUI();
-            });
-        });
-
-        // キーボードショートカット（Escapeでショップ閉じる、1-3で選択補助）
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (shopModal && !shopModal.classList.contains('hidden')) {
-                    toggleShop(false);
-                }
-                if (awardsModal && !awardsModal.classList.contains('hidden')) {
-                    toggleAwards(false);
-                }
-            }
-        });
-
-        // ==========================================
-        // 6. 入力処理・ゲーム進行ロジック
-        // ==========================================
-        function triggerDeliver() {
-            if (game.boxCount < game.boxMax || game.state === STATES.DELIVER_ANIM) return;
-            game.state = STATES.DELIVER_ANIM;
+            game.certificateDismissed = false;
+            game.ownedWaxes = { red: true, blue: false, green: false, purple: false, gold: false };
+            game.ownedStamps = { plain: true, rose: false, crown: false, quill: false, heart: false };
+            Object.keys(game.upgrades).forEach(k => { game.upgrades[k] = false; });
+            game.letterPos = { x: 80, y: 160 };
+            game.envPos = { x: 175, y: 160 };
+            game.flapProgress = 0;
+            game.waxSize = 0;
+            game.isStamped = false;
+            game.stampProgress = 0;
+            game.isPressing = false;
+            game.lastRating = '';
+            game.ratingTimer = 0;
+            game.animTimer = 0;
             game.deliverAnimProgress = 0;
-            playSound('deliver');
+            game.particles = [];
+            game.floatingTexts = [];
+            generateOrderFromOwned();
+            if (resetConfirmModal) resetConfirmModal.classList.add('hidden');
+            if (certificateModal) certificateModal.classList.add('hidden');
             updateUI();
         }
 
-        function handlePointerDown(clientX, clientY) {
-            if (!shopModal.classList.contains('hidden')) return;
-            if (awardsModal && !awardsModal.classList.contains('hidden')) return;
-            if (certificateModal && !certificateModal.classList.contains('hidden')) return;
-            // 500G到達時の初回ショップ購入誘導中は作業を一時ロック
-            if (isFirstShopPromptBlocked()) {
-                return;
-            }
-            // スタンプ後の0.5秒の余韻中や各種アニメーション中は操作をロック
-            if (
-                game.state === STATES.STAMP_HOLD ||
-                game.state === STATES.TO_BOX_ANIM ||
-                game.state === STATES.FOLD_ANIM ||
-                game.state === STATES.DELIVER_ANIM
-            ) {
-                return;
-            }
-            const pos = getCanvasVirtualPos(clientX, clientY);
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const VIRTUAL_WIDTH = 320;
+        const VIRTUAL_HEIGHT = 240;
 
-            // 配達可能時に右上の「配達する」ボタンをクリック
-            if (game.boxCount >= game.boxMax && game.state !== STATES.DELIVER_ANIM) {
-                if (isInRect(pos, DELIVER_BTN_RECT)) {
-                    triggerDeliver();
-                    return;
-                }
-            }
-
-            if (game.state === STATES.INSERT_LETTER) {
-                // 手紙または封筒付近をクリックしたら封筒に入れる
-                if (isNear(pos, game.letterPos, 52) || isNear(pos, game.envPos, 56)) {
-                    game.state = STATES.FOLD_ANIM;
-                    game.animTimer = 0;
-                    playSound('insert');
-                    spawnParticles(game.letterPos.x, game.letterPos.y, '#fff3bf', 12);
-                    updateUI();
-                }
-            } else if (game.state === STATES.DROP_WAX) {
-                // 封筒の中央付近または左上のスプーン付近をクリックでちょうどよいサイズのロウを乗せる
-                if (isNear(pos, game.envPos, 56) || isNear(pos, { x: 56, y: 36 }, 32)) {
-                    game.waxSize = 0.82;
-                    game.isStamped = false;
-                    game.state = STATES.STAMPING;
-                    playSound('wax');
-                    const waxColor = PALETTE.wax[game.selectedWax].main;
-                    spawnParticles(game.envPos.x, game.envPos.y + 4, waxColor, 12);
-                    updateUI();
-                }
-            } else if (game.state === STATES.STAMPING) {
-                // スタンプ道具または封筒をクリックしたら押印完了し、余韻（0.5秒/0.2秒）へ移行
-                if (isNear(pos, game.envPos, 58) || isNear(pos, { x: 104, y: 38 }, 28)) {
-                    completeStamp();
-                    game.state = STATES.STAMP_HOLD;
-                    game.animTimer = 0;
-                    updateUI();
-                }
-            }
-        }
-
-        function easeOutQuad(t) {
-            return t * (2 - t);
-        }
-
-        function isNear(pt, target, radius) {
-            const dx = pt.x - target.x;
-            const dy = pt.y - target.y;
-            return (dx * dx + dy * dy) <= radius * radius;
-        }
-
-        function isInRect(pt, rect) {
-            return pt.x >= rect.x && pt.x <= rect.x + rect.w &&
-                   pt.y >= rect.y && pt.y <= rect.y + rect.h;
-        }
-
-        function getCanvasVirtualPos(clientX, clientY) {
-            const rect = canvas.getBoundingClientRect();
-            const scaleX = VIRTUAL_WIDTH / rect.width;
-            const scaleY = VIRTUAL_HEIGHT / rect.height;
-            return {
-                x: (clientX - rect.left) * scaleX,
-                y: (clientY - rect.top) * scaleY
-            };
-        }
-
-        function getOwnedUpgradeCount() {
-            return Object.keys(game.upgrades).filter(k => game.upgrades[k]).length;
-        }
-
-        function isFirstShopPromptBlocked() {
-            return !game.firstShopPromptDone && getOwnedUpgradeCount() === 0 && game.reward >= 500;
-        }
+        const rewardDisplay = document.getElementById('rewardDisplay');
+        const boxDisplay = document.getElementById('boxDisplay');
+        const setDisplay = document.getElementById('setDisplay');
+        const guideBanner = document.getElementById('guideBanner');
+        const orderNoteComboText = document.getElementById('orderNoteComboText');
+        const orderNoteBonusText = document.getElementById('orderNoteBonusText');
+        const shopModal = document.getElementById('shopModal');
+        const shopToggleBtn = document.getElementById('shopToggleBtn');
+        const closeShopBtn = document.getElementById('closeShopBtn');
+        const awardsModal = document.getElementById('awardsModal');
+        const awardsToggleBtn = document.getElementById('awardsToggleBtn');
+        const closeAwardsBtn = document.getElementById('closeAwardsBtn');
+        const awardsList = document.getElementById('awardsList');
+        const awardCountBadge = document.getElementById('awardCountBadge');
+        const awardBtnCount = document.getElementById('awardBtnCount');
+        const awardToast = document.getElementById('awardToast');
+        const certificateModal = document.getElementById('certificateModal');
+        const continueEndlessBtn = document.getElementById('continueEndlessBtn');
+        const certDeliveredCount = document.getElementById('certDeliveredCount');
+        const certOrderCount = document.getElementById('certOrderCount');
+        const certTotalEarned = document.getElementById('certTotalEarned');
+        const openResetModalBtn = document.getElementById('openResetModalBtn');
+        const resetConfirmModal = document.getElementById('resetConfirmModal');
+        const cancelResetBtn = document.getElementById('cancelResetBtn');
+        const confirmResetBtn = document.getElementById('confirmResetBtn');
+        const waxSelectBar = document.getElementById('waxSelectBar');
+        const stampSelectBar = document.getElementById('stampSelectBar');
 
         let awardToastTimer = null;
+
         function showAwardToast(title) {
             if (!awardToast) return;
-            awardToast.textContent = `🏆 表彰獲得：${title}！`;
+            awardToast.textContent = `🏆 表彰獲得：${title}`;
             awardToast.classList.remove('hidden');
-            playSound('deliver');
             if (awardToastTimer) clearTimeout(awardToastTimer);
             awardToastTimer = setTimeout(() => {
                 awardToast.classList.add('hidden');
-            }, 3500);
+            }, 3200);
         }
 
         function openCertificateModal() {
-            if (!certificateModal) return;
+            if (!certificateModal || game.certificateDismissed) return;
             if (certDeliveredCount) certDeliveredCount.textContent = `${game.deliveredLetters} 通`;
             if (certOrderCount) certOrderCount.textContent = `${game.matchedOrderCount} 通`;
             if (certTotalEarned) certTotalEarned.textContent = `${game.totalEarned.toLocaleString()} G`;
@@ -1066,172 +834,158 @@
         }
 
         function checkAwards() {
-            const totalShopItems = Object.keys(SHOP_ITEMS).length;
-            const ownedCount = getOwnedUpgradeCount();
-            const allShopOwned = ownedCount >= totalShopItems;
+            const u = game.unlockedAwards;
+            const boughtCount = Object.values(game.upgrades).filter(Boolean).length;
+            const totalShopCount = Object.keys(SHOP_ITEMS).length;
+            let newlyUnlocked = false;
 
-            const conditions = {
-                firstDelivery: game.deliveredLetters >= 1,
-                firstTool: ownedCount >= 1,
-                skilledSeal: game.timedStreakCount >= 50 && (performance.now() - game.timedStreakStartMs) <= 60000,
-                perfectionist: game.consecutiveDeliveredStreak >= 10,
-                toolMania: allShopOwned,
-                wealthyCalligrapher: game.totalEarned >= 100000,
-                tycoonCalligrapher: game.totalEarned >= 500000,
-                legendaryDoll: allShopOwned && game.matchedOrderCount >= 500
+            const unlock = (id) => {
+                if (!u[id]) {
+                    u[id] = true;
+                    newlyUnlocked = true;
+                    const def = AWARD_DEFS.find(a => a.id === id);
+                    if (def) showAwardToast(def.title);
+                }
             };
 
-            let newlyUnlockedLegendary = false;
-            let anyNewlyUnlocked = false;
-            AWARD_DEFS.forEach(def => {
-                if (def.id === 'trueDoll') return;
-                if (!game.unlockedAwards[def.id] && conditions[def.id]) {
-                    game.unlockedAwards[def.id] = true;
-                    anyNewlyUnlocked = true;
-                    showAwardToast(def.title);
-                    if (def.id === 'legendaryDoll') {
-                        newlyUnlockedLegendary = true;
-                    }
-                }
-            });
+            if (game.deliveredLetters >= 1) unlock('firstDelivery');
+            if (boughtCount >= 1) unlock('firstTool');
+            if (game.timedStreakCount >= 50) unlock('skilledSeal');
+            if (game.consecutiveDeliveredStreak >= 10) unlock('perfectionist');
+            if (boughtCount >= totalShopCount) unlock('toolMania');
+            if (game.totalEarned >= 100000) unlock('wealthyCalligrapher');
+            if (game.totalEarned >= 500000) unlock('tycoonCalligrapher');
+            if (boughtCount >= totalShopCount && game.matchedOrderCount >= 500) unlock('legendaryDoll');
 
-            // 他のすべての表彰（全8個）を達成したら「真の自動手記人形」を解除
-            const otherAwards = AWARD_DEFS.filter(d => d.id !== 'trueDoll');
-            const otherUnlockedCount = otherAwards.filter(d => game.unlockedAwards[d.id]).length;
-            if (!game.unlockedAwards.trueDoll && otherUnlockedCount >= otherAwards.length) {
-                game.unlockedAwards.trueDoll = true;
-                anyNewlyUnlocked = true;
-                showAwardToast('真の自動手記人形');
-            }
+            const otherEightUnlocked = AWARD_DEFS
+                .filter(a => a.id !== 'trueDoll')
+                .every(a => !!u[a.id]);
+            if (otherEightUnlocked) unlock('trueDoll');
 
-            if (anyNewlyUnlocked) {
+            if (newlyUnlocked) {
+                playSound('award');
                 saveGameData();
             }
 
-            renderAwardsList();
-
-            if (newlyUnlockedLegendary && !game.certificateDismissed) {
+            if (u.legendaryDoll && !game.certificateDismissed) {
                 openCertificateModal();
             }
         }
 
-        function renderAwardsList() {
-            if (!awardsList) return;
-            const totalShopItems = Object.keys(SHOP_ITEMS).length;
-            const ownedCount = getOwnedUpgradeCount();
-            const unlockedCount = AWARD_DEFS.filter(d => game.unlockedAwards[d.id]).length;
-            const otherAwards = AWARD_DEFS.filter(d => d.id !== 'trueDoll');
-            const otherUnlockedCount = otherAwards.filter(d => game.unlockedAwards[d.id]).length;
-
-            if (awardCountBadge) awardCountBadge.textContent = `${unlockedCount} / ${AWARD_DEFS.length} 達成`;
-            if (awardBtnCount) awardBtnCount.textContent = `(${unlockedCount}/${AWARD_DEFS.length})`;
-
-            const progressMap = {
-                firstDelivery: `${Math.min(1, game.deliveredLetters)} / 1 回配達`,
-                firstTool: `${Math.min(1, ownedCount)} / 1 個`,
-                skilledSeal: `${Math.min(50, game.timedStreakCount)} / 50 通`,
-                perfectionist: `${Math.min(10, game.consecutiveDeliveredStreak)} / 10 通`,
-                toolMania: `${ownedCount} / ${totalShopItems} 個`,
-                wealthyCalligrapher: `${Math.min(100000, game.totalEarned).toLocaleString()} / 100,000 G`,
-                tycoonCalligrapher: `${Math.min(500000, game.totalEarned).toLocaleString()} / 500,000 G`,
-                legendaryDoll: `ショップ ${ownedCount}/${totalShopItems}・注文 ${Math.min(500, game.matchedOrderCount)}/500通`,
-                trueDoll: `${otherUnlockedCount} / ${otherAwards.length} 達成`
-            };
-
-            let newlyUnlockedLegendary = false;
-            let anyNewlyUnlocked = false;
-            AWARD_DEFS.forEach(def => {
-                if (!game.unlockedAwards[def.id] && conditions[def.id]) {
-                    game.unlockedAwards[def.id] = true;
-                    anyNewlyUnlocked = true;
-                    showAwardToast(def.title);
-                    if (def.id === 'legendaryDoll') {
-                        newlyUnlockedLegendary = true;
-                    }
-                }
-            });
-
-            if (anyNewlyUnlocked) {
-                saveGameData();
+        function getAwardProgressText(id) {
+            const boughtCount = Object.values(game.upgrades).filter(Boolean).length;
+            const totalShopCount = Object.keys(SHOP_ITEMS).length;
+            if (id === 'firstDelivery') return `進捗: ${Math.min(1, game.deliveredLetters)} / 1 通`;
+            if (id === 'firstTool') return `進捗: ${Math.min(1, boughtCount)} / 1 個`;
+            if (id === 'skilledSeal') {
+                const remainSec = game.timedStreakCount > 0
+                    ? Math.max(0, Math.ceil((60000 - (performance.now() - game.timedStreakStartMs)) / 1000))
+                    : 60;
+                return `60秒以内連続: ${Math.min(50, game.timedStreakCount)} / 50 通（残り${remainSec}秒）`;
             }
-
-            renderAwardsList();
-
-            if (newlyUnlockedLegendary && !game.certificateDismissed) {
-                openCertificateModal();
+            if (id === 'perfectionist') return `連続正解配達: ${Math.min(10, game.consecutiveDeliveredStreak)} / 10 通（現在連続正解 ${game.consecutiveOrderStreak} 通）`;
+            if (id === 'toolMania') return `進捗: ${boughtCount} / ${totalShopCount} 個`;
+            if (id === 'wealthyCalligrapher') return `累計: ${Math.min(100000, game.totalEarned).toLocaleString()} / 100,000 G`;
+            if (id === 'tycoonCalligrapher') return `累計: ${Math.min(500000, game.totalEarned).toLocaleString()} / 500,000 G`;
+            if (id === 'legendaryDoll') return `道具: ${boughtCount}/${totalShopCount} ・ 注文一致: ${Math.min(500, game.matchedOrderCount)}/500 通`;
+            if (id === 'trueDoll') {
+                const doneOthers = AWARD_DEFS.filter(a => a.id !== 'trueDoll' && game.unlockedAwards[a.id]).length;
+                return `達成済み: ${doneOthers} / 8 個`;
             }
+            return '';
         }
 
         function renderAwardsList() {
             if (!awardsList) return;
-            const totalShopItems = Object.keys(SHOP_ITEMS).length;
-            const ownedCount = getOwnedUpgradeCount();
-            const unlockedCount = AWARD_DEFS.filter(d => game.unlockedAwards[d.id]).length;
+            const achievedCount = AWARD_DEFS.filter(a => !!game.unlockedAwards[a.id]).length;
+            const totalCount = AWARD_DEFS.length;
 
-            if (awardCountBadge) awardCountBadge.textContent = `${unlockedCount} / ${AWARD_DEFS.length} 達成`;
-            if (awardBtnCount) awardBtnCount.textContent = `(${unlockedCount}/${AWARD_DEFS.length})`;
+            if (awardCountBadge) awardCountBadge.textContent = `${achievedCount} / ${totalCount} 達成`;
+            if (awardBtnCount) awardBtnCount.textContent = `(${achievedCount}/${totalCount})`;
 
-            const progressMap = {
-                firstDelivery: `${Math.min(1, game.deliveredLetters)} / 1 回配達`,
-                skilledSeal: `${Math.min(50, game.timedStreakCount)} / 50 通`,
-                perfectionist: `${Math.min(10, game.consecutiveDeliveredStreak)} / 10 通`,
-                toolMania: `${ownedCount} / 3 個`,
-                wealthyCalligrapher: `${Math.min(100000, game.totalEarned).toLocaleString()} / 100,000 G`,
-                tycoonCalligrapher: `${Math.min(500000, game.totalEarned).toLocaleString()} / 500,000 G`,
-                legendaryDoll: `ショップ ${ownedCount}/${totalShopItems}・注文 ${Math.min(500, game.matchedOrderCount)}/500通`
-            };
+            awardsList.innerHTML = '';
+            AWARD_DEFS.forEach(def => {
+                const unlocked = !!game.unlockedAwards[def.id];
+                const card = document.createElement('div');
+                card.className = unlocked
+                    ? 'bg-[#3b2514] border border-amber-400 rounded-lg p-2.5 flex flex-col gap-1'
+                    : 'bg-[#23140b] border border-amber-900/70 rounded-lg p-2.5 flex flex-col gap-1 opacity-85';
 
-            awardsList.innerHTML = AWARD_DEFS.map(def => {
-                const done = !!game.unlockedAwards[def.id];
-                const badgeClass = done
-                    ? 'bg-emerald-700/80 text-emerald-100 border-emerald-400'
-                    : 'bg-stone-800 text-stone-300 border-stone-600';
-                const badgeText = done ? '表彰済み！' : '未達成';
-                return `
-                    <div class="bg-[#23140b] border border-amber-900/70 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                        <div>
-                            <div class="font-bold text-amber-200">【${def.title}】</div>
-                            <div class="text-[11px] text-stone-300">${def.condition}</div>
-                            <div class="text-[11px] text-amber-300/90 mt-0.5">進捗：${progressMap[def.id] || ''}</div>
-                        </div>
-                        <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded border ${badgeClass}">
-                            ${badgeText}
-                        </span>
-                    </div>
-                `;
-            }).join('');
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2';
+
+                const titleEl = document.createElement('div');
+                titleEl.className = unlocked ? 'font-bold text-amber-300' : 'font-bold text-stone-300';
+                titleEl.textContent = `${unlocked ? '🏆 ' : '🔒 '}${def.title}`;
+
+                const badgeEl = document.createElement('span');
+                badgeEl.className = unlocked
+                    ? 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 shrink-0'
+                    : 'text-[11px] font-bold px-2 py-0.5 rounded bg-stone-800 text-stone-400 border border-stone-700 shrink-0';
+                badgeEl.textContent = unlocked ? '達成済み' : '未達成';
+
+                topRow.appendChild(titleEl);
+                topRow.appendChild(badgeEl);
+
+                const condEl = document.createElement('div');
+                condEl.className = 'text-xs text-stone-200';
+                condEl.textContent = def.condition;
+
+                const progEl = document.createElement('div');
+                progEl.className = 'text-[11px] text-amber-200/80';
+                progEl.textContent = getAwardProgressText(def.id);
+
+                card.appendChild(topRow);
+                card.appendChild(condEl);
+                card.appendChild(progEl);
+                awardsList.appendChild(card);
+            });
+        }
+
+        function setupCanvasResolution() {
+            canvas.width = VIRTUAL_WIDTH;
+            canvas.height = VIRTUAL_HEIGHT;
+            ctx.imageSmoothingEnabled = false;
+        }
+
+        function easeOutQuad(t) {
+            return 1 - (1 - t) * (1 - t);
+        }
+
+        function isFirstShopPromptBlocked() {
+            return game.reward >= 500 && !game.firstShopPromptDone && game.state === STATES.INSERT_LETTER;
         }
 
         function updateUI() {
-            rewardDisplay.textContent = `${game.reward} G`;
+            rewardDisplay.textContent = `${game.reward.toLocaleString()} G`;
             boxDisplay.textContent = `${game.boxCount} / ${game.boxMax}`;
             setDisplay.textContent = `第${game.setCount}便`;
 
             let guideText = '';
             if (isFirstShopPromptBlocked()) {
-                guideText = '500G貯まりました！【ショップ】を開いて新しい道具を買ってみましょう！';
+                guideText = '報酬が500G貯まりました！下の「ショップ」から新しい道具を買ってみましょう！';
             } else {
                 switch (game.state) {
                     case STATES.INSERT_LETTER:
                         guideText = '手紙をクリックして封筒に入れましょう！';
                         break;
                     case STATES.FOLD_ANIM:
-                        guideText = '手紙を折って封筒を閉じています…';
+                        guideText = '手紙を封筒に入れています…';
                         break;
                     case STATES.DROP_WAX:
-                        guideText = '左上のスプーンか封筒をクリックして、溶けたロウを垂らしましょう！';
+                        guideText = '封筒をクリックしてワックスを垂らしましょう！';
                         break;
                     case STATES.STAMPING:
-                        guideText = '封筒またはスタンプをクリックして、ロウに柄を刻印しましょう！';
+                        guideText = '封筒をクリックしてスタンプを押しましょう！';
                         break;
                     case STATES.STAMP_HOLD:
-                        guideText = '刻印完了！仕上がりをチェックしています…';
+                        guideText = '封蝋を確認中…';
                         break;
                     case STATES.TO_BOX_ANIM:
-                        guideText = '完成した手紙をレタートレイへ収めています…';
+                        guideText = '完成した手紙を配達BOXへ入れています…';
                         break;
                     case STATES.READY_DELIVER:
-                        guideText = 'レタートレイがいっぱいです！右上の「配達する」を押しましょう！';
+                        guideText = '配達BOXがいっぱいです！右の「配達する」を押しましょう！';
                         break;
                     case STATES.DELIVER_ANIM:
                         guideText = '配達中です…おつかれさまです！';
@@ -1239,6 +993,13 @@
                 }
             }
             guideBanner.textContent = guideText;
+
+            if (orderNoteComboText && orderNoteBonusText) {
+                const waxLabel = WAX_LABELS[game.currentOrder.wax] || '赤';
+                const stampLabel = STAMP_LABELS[game.currentOrder.stamp] || '丸型';
+                orderNoteComboText.textContent = `${waxLabel}色 + ${stampLabel}`;
+                orderNoteBonusText.textContent = `一致で +${ORDER_BONUS}G`;
+            }
 
             Object.entries(SHOP_ITEMS).forEach(([key, item]) => {
                 const btn = document.getElementById(item.btnId);
@@ -1351,6 +1112,70 @@
             saveGameData();
             updateUI();
         }
+
+        function startDelivery() {
+            if (game.state !== STATES.READY_DELIVER) return;
+            game.state = STATES.DELIVER_ANIM;
+            game.deliverAnimProgress = 0;
+            game.isPressing = false;
+            playSound('deliver');
+            updateUI();
+        }
+
+        function clientToVirtual(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+            return {
+                x: ((clientX - rect.left) / rect.width) * VIRTUAL_WIDTH,
+                y: ((clientY - rect.top) / rect.height) * VIRTUAL_HEIGHT
+            };
+        }
+
+        function isPointInRect(px, py, rect) {
+            return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
+        }
+
+        function handlePointerDown(clientX, clientY) {
+            ensureAudioContext();
+            if (!shopModal.classList.contains('hidden')) return;
+            if (awardsModal && !awardsModal.classList.contains('hidden')) return;
+            if (certificateModal && !certificateModal.classList.contains('hidden')) return;
+            if (resetConfirmModal && !resetConfirmModal.classList.contains('hidden')) return;
+
+            const pt = clientToVirtual(clientX, clientY);
+
+            if (game.state === STATES.READY_DELIVER && isPointInRect(pt.x, pt.y, DELIVER_BTN_RECT)) {
+                startDelivery();
+                return;
+            }
+
+            if (isFirstShopPromptBlocked()) {
+                updateUI();
+                return;
+            }
+
+            if (game.state === STATES.INSERT_LETTER) {
+                game.state = STATES.FOLD_ANIM;
+                game.animTimer = 0;
+                playSound('paper');
+                spawnParticles(game.letterPos.x, game.letterPos.y, '#fdf6e3', 6);
+                updateUI();
+            } else if (game.state === STATES.DROP_WAX) {
+                game.waxSize = 1;
+                game.state = STATES.STAMPING;
+                game.stampProgress = 0;
+                playSound('wax');
+                const waxColor = PALETTE.wax[game.selectedWax].main;
+                spawnParticles(game.envPos.x, game.envPos.y + 4, waxColor, 8);
+                updateUI();
+            } else if (game.state === STATES.STAMPING) {
+                game.stampProgress = 1;
+                game.state = STATES.STAMP_HOLD;
+                game.animTimer = 0;
+                completeStamp();
+            }
+        }
+
         canvas.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
             handlePointerDown(e.clientX, e.clientY);
@@ -1379,7 +1204,6 @@
                 game.matchedOrderCount++;
                 game.consecutiveOrderStreak++;
 
-                // 1分間（60秒以内）に50通連続カウントの更新
                 if (game.timedStreakCount === 0 || (nowMs - game.timedStreakStartMs) > 60000) {
                     game.timedStreakStartMs = nowMs;
                     game.timedStreakCount = 1;
@@ -1387,7 +1211,6 @@
                     game.timedStreakCount++;
                 }
             } else {
-                // 注文を間違えた場合は連続カウントをリセット
                 game.consecutiveOrderStreak = 0;
                 game.consecutiveDeliveredStreak = 0;
                 game.timedStreakCount = 0;
@@ -1538,7 +1361,6 @@
                     game.reward += setBonus;
                     game.totalEarned += setBonus;
                     game.deliveredLetters += deliveredThisSet;
-                    // 連続正解中の封筒が配達完了した分だけ「完璧主義者」の連続配達カウントに加算
                     game.consecutiveDeliveredStreak += Math.min(deliveredThisSet, game.consecutiveOrderStreak);
                     game.setCount++;
                     game.boxCount = 0;
@@ -1550,7 +1372,6 @@
                 }
             }
 
-            // 60秒を超過したら「熟練の手つき」のタイムアタック連続カウントをリセット
             if (!game.unlockedAwards.skilledSeal && game.timedStreakCount > 0) {
                 if ((performance.now() - game.timedStreakStartMs) > 60000) {
                     game.timedStreakCount = 0;
@@ -1586,12 +1407,8 @@
             }
         }
 
-        // ==========================================
-        // 7. ドット絵レンダリング（320x240・机・マットは4x4粗ドット描画）
-        // ==========================================
         const DESK_PX = 4;
 
-        // 4x4ピクセル単位でスナップして矩形を描画するヘルパー
         function fillDeskBlock(x, y, w, h, color) {
             ctx.fillStyle = color;
             const gx = Math.floor(x / DESK_PX) * DESK_PX;
@@ -1602,10 +1419,8 @@
         }
 
         function drawDeskAndMat() {
-            // 木目ベース（4x4粗ドット）
             fillDeskBlock(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, PALETTE.deskBase);
 
-            // 横木目ストライプ（4x4ドット単位）
             for (let y = 0; y < VIRTUAL_HEIGHT; y += 12) {
                 fillDeskBlock(0, y, VIRTUAL_WIDTH, DESK_PX, PALETTE.deskDark);
                 if (y + 4 < VIRTUAL_HEIGHT) {
@@ -1613,7 +1428,6 @@
                 }
             }
 
-            // 粗ドット木目ノイズ
             for (let y = 0; y < VIRTUAL_HEIGHT; y += 8) {
                 for (let x = 0; x < VIRTUAL_WIDTH; x += 8) {
                     const hash = ((x * 73 + y * 137) % 19);
@@ -1625,24 +1439,20 @@
                 }
             }
 
-            // 中央のグリーンデスクマット（4x4粗ドット）
             const mx = 28;
             const my = 104;
             const mw = 200;
             const mh = 116;
 
-            // 外枠＆ゴールド縁取り（4x4ドット単位）
             fillDeskBlock(mx - 4, my - 4, mw + 8, mh + 8, PALETTE.outline);
             fillDeskBlock(mx - 4, my - 4, mw + 8, DESK_PX, PALETTE.matBorder);
             fillDeskBlock(mx - 4, my + mh, mw + 8, DESK_PX, PALETTE.matBorder);
             fillDeskBlock(mx - 4, my, DESK_PX, mh, PALETTE.matBorder);
             fillDeskBlock(mx + mw, my, DESK_PX, mh, PALETTE.matBorder);
 
-            // 内側ハイライトライン
             fillDeskBlock(mx, my, mw, DESK_PX, PALETTE.matGoldLight);
             fillDeskBlock(mx, my + mh - 4, mw, DESK_PX, PALETTE.matGoldLight);
 
-            // マット内部の緑フェルト（4x4粗ドット）
             fillDeskBlock(mx + 4, my + 4, mw - 8, mh - 8, PALETTE.matBase);
             for (let y = my + 8; y < my + mh - 8; y += 12) {
                 for (let x = mx + 8; x < mx + mw - 8; x += 12) {
@@ -1659,20 +1469,17 @@
             const w = 104;
             const h = 58;
 
-            // 影・枠線
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
             ctx.fillStyle = '#fff9e6';
             ctx.fillRect(x, y, w, h);
 
-            // 上部テープ風アクセント
             ctx.fillStyle = '#e6c280';
             ctx.fillRect(x + 34, y - 2, 36, 5);
             ctx.strokeStyle = PALETTE.outline;
             ctx.lineWidth = 1;
             ctx.strokeRect(x + 34, y - 2, 36, 5);
 
-            // 罫線
             ctx.fillStyle = '#e6d8b8';
             ctx.fillRect(x + 5, y + 18, w - 10, 1);
             ctx.fillRect(x + 5, y + 32, w - 10, 1);
@@ -1682,33 +1489,18 @@
             const stampLabel = STAMP_LABELS[game.currentOrder.stamp] || '丸型';
             const waxColor = (PALETTE.wax[game.currentOrder.wax] || PALETTE.wax.red).main;
 
-            ctx.font = 'bold 8px "Zen Maru Gothic", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#3d2618';
-            ctx.fillText('【今回の注文メモ】', x + 6, y + 11);
-
             ctx.fillStyle = waxColor;
             ctx.fillRect(x + 6, y + 22, 6, 6);
             ctx.strokeStyle = PALETTE.outline;
             ctx.strokeRect(x + 6, y + 22, 6, 6);
-
-            ctx.fillStyle = '#2d1b10';
-            ctx.fillText(`ロウ: ${waxLabel}色`, x + 16, y + 25);
-            ctx.fillText(`スタンプ: ${stampLabel}`, x + 6, y + 39);
-
-            ctx.fillStyle = '#b45309';
-            ctx.fillText(`一致で +${ORDER_BONUS}G`, x + 6, y + 51);
         }
 
         function drawWaxSpoonTool() {
             const waxColors = PALETTE.wax[game.selectedWax] || PALETTE.wax.red;
 
-            // 1. 左端：金色の受け皿に乗った白いロウソク（上にオレンジ色の小さな炎）
             const cx = 36;
             const cy = 42;
 
-            // 金色の受け皿（台座・リム・影）
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(cx - 10, cy + 4, 20, 4);
             ctx.fillRect(cx - 7, cy + 2, 14, 3);
@@ -1718,7 +1510,6 @@
             ctx.fillRect(cx - 8, cy + 4, 16, 2);
             ctx.fillRect(cx - 6, cy + 2, 12, 2);
 
-            // 白いロウソク本体（立体感・影・ハイライト）
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(cx - 5, cy - 11, 10, 14);
             ctx.fillStyle = '#e8dfd1';
@@ -1727,16 +1518,13 @@
             ctx.fillRect(cx - 3, cy - 10, 3, 12);
             ctx.fillStyle = '#cfc3b0';
             ctx.fillRect(cx + 2, cy - 10, 2, 12);
-            // ロウが垂れた縁
             ctx.fillStyle = '#fffdf9';
             ctx.fillRect(cx - 4, cy - 10, 2, 3);
             ctx.fillRect(cx + 1, cy - 10, 2, 4);
 
-            // 芯（ウィック）
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(cx - 1, cy - 14, 2, 4);
 
-            // オレンジ色の小さな炎（ゆらぎドット）
             const flicker = Math.sin(performance.now() * 0.012) > 0 ? 0 : -1;
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(cx - 3, cy - 20 + flicker, 6, 7);
@@ -1746,11 +1534,9 @@
             ctx.fillStyle = '#fde047';
             ctx.fillRect(cx - 1, cy - 18 + flicker, 2, 3);
 
-            // 2. 右隣：溶けたワックスが乗った木柄の小さなスプーン
             const sx = 66;
             const sy = 38;
 
-            // 木の持ち手（斜め・立体ドット）
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(sx - 13, sy + 4, 10, 5);
             ctx.fillStyle = '#6e4224';
@@ -1758,13 +1544,11 @@
             ctx.fillStyle = '#9c6640';
             ctx.fillRect(sx - 12, sy + 5, 8, 1);
 
-            // スプーンの首
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(sx - 4, sy + 2, 5, 4);
             ctx.fillStyle = '#c89d54';
             ctx.fillRect(sx - 3, sy + 3, 3, 2);
 
-            // スプーンの皿部分（金色フレーム＋立体感）
             ctx.fillStyle = PALETTE.outline;
             ctx.beginPath();
             ctx.ellipse(sx + 5, sy + 1, 7, 5, -0.25, 0, Math.PI * 2);
@@ -1780,7 +1564,6 @@
             ctx.ellipse(sx + 4, sy, 3.5, 2, -0.25, 0, Math.PI * 2);
             ctx.fill();
 
-            // 皿に乗った溶けたワックス
             ctx.fillStyle = waxColors.dark;
             ctx.beginPath();
             ctx.ellipse(sx + 5, sy + 1.5, 4.2, 2.7, -0.25, 0, Math.PI * 2);
@@ -1806,19 +1589,16 @@
             const y = 38;
             const waxColors = PALETTE.wax[game.selectedWax] || PALETTE.wax.red;
 
-            // スタンプ持ち手
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(x - 4, y - 14, 8, 12);
             ctx.fillStyle = '#6e4224';
             ctx.fillRect(x - 3, y - 13, 6, 10);
 
-            // 真鍮スタンプヘッド
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(x - 8, y - 2, 16, 7);
             ctx.fillStyle = '#e5be6b';
             ctx.fillRect(x - 7, y - 1, 14, 5);
 
-            // ロウの跡
             ctx.fillStyle = waxColors.main;
             ctx.fillRect(x - 5, y + 4, 10, 3);
 
@@ -1841,13 +1621,11 @@
             ctx.fillStyle = PALETTE.paperMain;
             ctx.fillRect(lx, ly, w, h);
 
-            // 便箋の罫線
             ctx.fillStyle = PALETTE.paperLine;
             for (let row = 6; row < h - 4; row += 6) {
                 ctx.fillRect(lx + 4, ly + row, w - 8, 1);
             }
 
-            // 折れ目ライン
             ctx.fillStyle = PALETTE.paperShadow;
             ctx.fillRect(lx + 1, ly + Math.floor(h / 2), w - 2, 1);
         }
@@ -1856,7 +1634,6 @@
             const palette = PALETTE.wax[colorKey] || PALETTE.wax.red;
             const r = Math.max(3, Math.round(radius));
 
-            // 外周影＆ロウ本体（ツルッとした丸いロウの塊）
             ctx.fillStyle = PALETTE.outline;
             ctx.beginPath();
             ctx.arc(x, y, r + 1, 0, Math.PI * 2);
@@ -1872,12 +1649,10 @@
             ctx.arc(x, y, r - 0.5, 0, Math.PI * 2);
             ctx.fill();
 
-            // 光沢ハイライト
             ctx.fillStyle = palette.light;
             ctx.fillRect(Math.round(x - r * 0.45), Math.round(y - r * 0.45), Math.max(2, Math.round(r * 0.35)), Math.max(2, Math.round(r * 0.25)));
             ctx.fillRect(Math.round(x - r * 0.15), Math.round(y - r * 0.55), Math.max(1, Math.round(r * 0.18)), Math.max(1, Math.round(r * 0.18)));
 
-            // スタンプを押した瞬間に初めて柄を刻印する
             if (!isStamped) {
                 return;
             }
@@ -1888,13 +1663,11 @@
             ctx.lineWidth = 1.2;
 
             if (stampType === 'rose') {
-                // バラの紋章（渦巻き・花びら）
                 ctx.beginPath();
                 ctx.arc(x, y, Math.max(2, r * 0.5), 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2);
             } else if (stampType === 'crown') {
-                // 星・王冠の紋章
                 ctx.beginPath();
                 ctx.moveTo(x - r * 0.5, y + r * 0.35);
                 ctx.lineTo(x - r * 0.5, y - r * 0.25);
@@ -1906,7 +1679,6 @@
                 ctx.closePath();
                 ctx.fill();
             } else if (stampType === 'quill') {
-                // 羽根ペン柄（斜め羽根＋軸線）
                 const qx = Math.round(x);
                 const qy = Math.round(y);
                 ctx.fillRect(qx + 1, qy - 3, 2, 2);
@@ -1915,7 +1687,6 @@
                 ctx.fillRect(qx - 3, qy, 3, 2);
                 ctx.fillRect(qx - 4, qy + 2, 2, 2);
             } else if (stampType === 'heart') {
-                // ハート柄（ドット風ハート）
                 const hx = Math.round(x);
                 const hy = Math.round(y);
                 ctx.fillRect(hx - 3, hy - 2, 2, 2);
@@ -1925,7 +1696,6 @@
                 ctx.fillRect(hx - 2, hy + 2, 4, 1);
                 ctx.fillRect(hx - 1, hy + 3, 2, 1);
             } else {
-                // 丸型紋章
                 ctx.beginPath();
                 ctx.arc(x, y, Math.max(2, r * 0.45), 0, Math.PI * 2);
                 ctx.stroke();
@@ -1938,17 +1708,14 @@
             const ex = Math.round(x - w / 2);
             const ey = Math.round(y - h / 2);
 
-            // 封筒影
             ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
             ctx.fillRect(ex + 2, ey + 3, w, h);
 
-            // 封筒本体枠・ベース
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(ex - 1, ey - 1, w + 2, h + 2);
             ctx.fillStyle = PALETTE.envMain;
             ctx.fillRect(ex, ey, w, h);
 
-            // 封筒内部の暗がり（フタが開いているときに見える口）
             const openAmount = Math.max(0, 1 - flapProgress);
             if (openAmount > 0.05) {
                 const mouthH = Math.max(3, Math.round(h * 0.26 * openAmount));
@@ -1956,7 +1723,6 @@
                 ctx.fillRect(ex + 2, ey + 1, w - 4, mouthH);
             }
 
-            // 下部・側面折り目ライン
             ctx.fillStyle = PALETTE.envDark;
             ctx.beginPath();
             ctx.moveTo(ex, ey + h);
@@ -1969,7 +1735,6 @@
             ctx.lineWidth = 1;
             ctx.strokeRect(ex + 1, ey + 1, w - 2, h - 2);
 
-            // 上フタ：flapProgress = 0 で上向きにパカッと開き、1 で下向きに閉じて封筒表面を覆う
             const openFlapH = Math.round(h * 0.44);
             const closedTipY = ey + Math.round(h * 0.54);
             const openTipY = ey - openFlapH;
@@ -1992,7 +1757,6 @@
             ctx.lineTo(ex + w, ey);
             ctx.stroke();
 
-            // シーリングワックス
             if (waxSize > 0) {
                 const sealY = (flapProgress >= 0.7) ? ey + Math.round(h * 0.54) : ey + Math.round(h * 0.45);
                 const radius = (8 * waxSize) * scale;
@@ -2006,17 +1770,14 @@
             const bw = 64;
             const bh = 58;
 
-            // トレイ外枠（木製）
             ctx.fillStyle = PALETTE.outline;
             ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
             ctx.fillStyle = PALETTE.boxWood;
             ctx.fillRect(bx, by, bw, bh);
 
-            // 内側トレイ
             ctx.fillStyle = PALETTE.boxInner;
             ctx.fillRect(bx + 4, by + 12, bw - 8, bh - 16);
 
-            // 「POST」ラベルプレート
             ctx.fillStyle = PALETTE.boxGold;
             ctx.fillRect(bx + 12, by + 2, bw - 24, 9);
             ctx.strokeStyle = PALETTE.outline;
@@ -2028,7 +1789,6 @@
             ctx.textBaseline = 'middle';
             ctx.fillText('POST TRAY', bx + bw / 2, by + 7);
 
-            // 収納済みの手紙を描画
             game.boxItems.forEach((item, idx) => {
                 const ix = bx + bw / 2 + (item.dx || 0);
                 const iy = by + bh - 14 + (item.dy || 0) - idx * 1.5;
@@ -2050,7 +1810,6 @@
                 ctx.restore();
             });
 
-            // 満杯時の「配達する」ボタン（トレイのすぐ下）
             if (game.boxCount >= game.boxMax && game.state !== STATES.DELIVER_ANIM) {
                 const r = DELIVER_BTN_RECT;
                 ctx.fillStyle = PALETTE.outline;
@@ -2061,88 +1820,62 @@
                 ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, 4);
 
                 ctx.font = 'bold 9px "Zen Maru Gothic", sans-serif';
-                ctx.fillStyle = '#fffbeb';
+                ctx.fillStyle = '#fff9db';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('配達する', r.x + r.w / 2, r.y + r.h / 2 + 0.5);
+                ctx.fillText('配達する', r.x + r.w / 2, r.y + r.h / 2 + 1);
             }
         }
 
-        function drawDeliverAnimation() {
-            const p = game.deliverAnimProgress;
-            const bagX = 278 - p * 140;
-            const bagY = 76 + Math.sin(p * Math.PI) * -18;
-
-            // 配達バッグが飛んでいく演出
-            ctx.fillStyle = PALETTE.outline;
-            ctx.fillRect(bagX - 18, bagY - 14, 36, 28);
-            ctx.fillStyle = '#8f5934';
-            ctx.fillRect(bagX - 17, bagY - 13, 34, 26);
-            ctx.fillStyle = PALETTE.boxGold;
-            ctx.fillRect(bagX - 6, bagY - 4, 12, 6);
-
-            ctx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
-            ctx.fillStyle = '#ffe066';
-            ctx.textAlign = 'center';
-            ctx.fillText('DELIVERY!', VIRTUAL_WIDTH / 2, 128);
-        }
-
-        function drawParticlesAndTexts() {
+        function drawEffects() {
             game.particles.forEach(pt => {
-                ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 1.6));
                 ctx.fillStyle = pt.color;
                 ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
             });
-            ctx.globalAlpha = 1;
 
+            ctx.font = 'bold 9px "Zen Maru Gothic", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             game.floatingTexts.forEach(ft => {
-                ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
-                ctx.font = 'bold 10px "Zen Maru Gothic", sans-serif';
-                ctx.textAlign = 'center';
+                const alpha = Math.max(0, Math.min(1, ft.life));
+                ctx.save();
+                ctx.globalAlpha = alpha;
                 ctx.fillStyle = PALETTE.outline;
                 ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
                 ctx.fillStyle = ft.color;
                 ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+                ctx.restore();
             });
-            ctx.globalAlpha = 1;
         }
 
         function render() {
-            ctx.clearRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-
-            // 1. 机とグリーンマット
             drawDeskAndMat();
-
-            // 2. 上部の依頼メモ＆道具（スプーン・スタンプ）
             drawOrderNote();
             drawWaxSpoonTool();
             drawStampTool();
-
-            // 3. 右上の配達トレイ（「配達する」ボタン含む）
             drawDeliveryBox();
 
-            // 4. 作業中の手紙・封筒
-            if (game.state === STATES.DELIVER_ANIM) {
-                drawDeliverAnimation();
-            } else if (game.state === STATES.TO_BOX_ANIM) {
+            if (game.state === STATES.INSERT_LETTER || game.state === STATES.FOLD_ANIM) {
+                drawLetterPaper(game.letterPos.x, game.letterPos.y, 1);
+            }
+
+            if (game.state === STATES.TO_BOX_ANIM) {
                 const t = easeOutQuad(Math.min(1, game.animTimer / 0.7));
-                const curX = game.envPos.x + (278 - game.envPos.x) * t;
-                const curY = game.envPos.y + (74 - game.envPos.y) * t;
-                const curScale = 1 - 0.55 * t;
-                drawEnvelope(
-                    curX,
-                    curY,
-                    1,
-                    game.waxSize,
-                    game.isStamped,
-                    game.selectedWax,
-                    game.selectedStamp,
-                    curScale
-                );
+                const startX = game.envPos.x;
+                const startY = game.envPos.y;
+                const endX = 278;
+                const endY = 76;
+                const x = startX + (endX - startX) * t;
+                const y = startY + (endY - startY) * t - Math.sin(t * Math.PI) * 24;
+                const scale = 1 - 0.52 * t;
+                drawEnvelope(x, y, 1, game.waxSize, game.isStamped, game.selectedWax, game.selectedStamp, scale);
+            } else if (game.state === STATES.DELIVER_ANIM) {
+                const t = easeOutQuad(Math.min(1, game.deliverAnimProgress));
+                const x = 278 + t * 65;
+                const y = 76 - t * 18;
+                const scale = Math.max(0.1, 0.48 * (1 - t * 0.6));
+                drawEnvelope(x, y, 1, 1, true, game.selectedWax, game.selectedStamp, scale);
             } else if (game.state !== STATES.READY_DELIVER) {
-                if (game.state === STATES.INSERT_LETTER || (game.state === STATES.FOLD_ANIM && game.animTimer < 0.45)) {
-                    drawLetterPaper(game.letterPos.x, game.letterPos.y, 1);
-                }
                 drawEnvelope(
                     game.envPos.x,
                     game.envPos.y,
@@ -2155,19 +1888,72 @@
                 );
             }
 
-            // 5. パーティクル・浮き上がりテキスト
-            drawParticlesAndTexts();
+            drawEffects();
         }
 
-        // ==========================================
-        // 8. メインループの開始
-        // ==========================================
-        let lastTime = 0;
+        if (shopToggleBtn) {
+            shopToggleBtn.addEventListener('click', () => toggleShop());
+        }
+        if (closeShopBtn) {
+            closeShopBtn.addEventListener('click', () => toggleShop(false));
+        }
+        if (shopModal) {
+            shopModal.addEventListener('click', (e) => {
+                if (e.target === shopModal) toggleShop(false);
+            });
+        }
+        if (awardsToggleBtn) {
+            awardsToggleBtn.addEventListener('click', () => toggleAwards());
+        }
+        if (closeAwardsBtn) {
+            closeAwardsBtn.addEventListener('click', () => toggleAwards(false));
+        }
+        if (awardsModal) {
+            awardsModal.addEventListener('click', (e) => {
+                if (e.target === awardsModal) toggleAwards(false);
+            });
+        }
+        if (continueEndlessBtn && certificateModal) {
+            continueEndlessBtn.addEventListener('click', () => {
+                game.certificateDismissed = true;
+                certificateModal.classList.add('hidden');
+                saveGameData();
+            });
+        }
 
-        function gameLoop(timestamp) {
-            if (!lastTime) lastTime = timestamp;
-            const dt = Math.min(0.1, (timestamp - lastTime) / 1000);
-            lastTime = timestamp;
+        document.querySelectorAll('.wax-choice-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.dataset.wax;
+                if (!color || !game.ownedWaxes[color]) return;
+                game.selectedWax = color;
+                playSound('paper');
+                saveGameData();
+                updateUI();
+            });
+        });
+
+        document.querySelectorAll('.stamp-choice-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const stamp = btn.dataset.stamp;
+                if (!stamp || !game.ownedStamps[stamp]) return;
+                game.selectedStamp = stamp;
+                playSound('paper');
+                saveGameData();
+                updateUI();
+            });
+        });
+
+        Object.entries(SHOP_ITEMS).forEach(([key, item]) => {
+            const btn = document.getElementById(item.btnId);
+            if (btn) {
+                btn.addEventListener('click', () => buyUpgrade(key));
+            }
+        });
+
+        let lastTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+            lastTime = now;
 
             update(dt);
             render();
@@ -2175,13 +1961,15 @@
             requestAnimationFrame(gameLoop);
         }
 
-        window.addEventListener('load', () => {
+        window.onload = function () {
+            setupCanvasResolution();
             loadGameData();
             generateOrderFromOwned();
+            checkAwards();
             updateUI();
-            render();
+            lastTime = performance.now();
             requestAnimationFrame(gameLoop);
-        });
+        };
     </script>
 </body>
 </html>
